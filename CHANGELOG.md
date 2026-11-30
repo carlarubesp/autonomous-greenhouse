@@ -20,6 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   MQTT client factory, a Knowledge REST client and logging set-up, with unit
   tests (pytest).
 - `LOG_LEVEL` environment variable (default `INFO`).
+- Characterization tests for the analyzer and the planner, which pin down the
+  v0.1.0 behaviour (including known limitations) before it changes.
+- Testing rules in `CONTRIBUTING.md`: test-driven development for new or
+  changed behaviour, characterization tests before refactoring.
 
 ### Changed
 
