@@ -4,7 +4,6 @@
 from typing import Any
 
 import pytest
-
 from conftest import FakeMqttClient, load_service_module, reading
 
 analyzer_module = load_service_module("analyzer", "analyzer")

@@ -2,8 +2,9 @@
 
 Each service reads its configuration and thresholds when it is imported, from
 paths relative to its own folder. ``pytest_configure`` points those paths at the
-repository files and load a service module by file path, under a unique
-module name, with its folder on ``sys.path`` so its sibling imports work.
+repository files, and ``load_service_module`` imports a service module by file
+path, under a unique module name, with its folder on ``sys.path`` so its
+sibling imports work.
 """
 
 import importlib.util
