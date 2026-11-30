@@ -13,4 +13,7 @@ for service in analyzer executor knowledge managed-resources monitor planner; do
     echo "mypy: $service"
     (cd "$service" && uv run --frozen mypy $files) || status=1
 done
+echo "mypy: tests"
+(cd tests && uv run --frozen mypy .) || status=1
+
 exit $status

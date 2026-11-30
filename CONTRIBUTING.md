@@ -38,6 +38,20 @@ This document describes how changes are proposed, reviewed and released.
 Types: `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `ci`.
 A breaking change adds `!` after the type (`feat!: …`) and explains it in the body.
 
+## Tests
+
+- **New or changed behaviour is test-driven.** The branch shows it: first a
+  `test: …` commit with a failing test that describes the behaviour, then the
+  `feat: …` or `fix: …` commit that makes it pass. Refactor afterwards with
+  the tests green.
+- **Before refactoring untested code, characterize it.** Write tests that pin
+  down what the code does today, including known limitations, and keep them
+  green through the refactor. When a later change fixes a limitation, its
+  characterization test is updated in the same pull request, on purpose.
+- Tests for the shared package live in `common/tests/`; tests for the
+  services live in `tests/`, which loads each service with
+  `load_service_module` (see `tests/conftest.py`).
+
 ## Architecture decisions
 
 Any change that affects the architecture (a new component, a protocol, a
@@ -74,7 +88,8 @@ Every commit then runs the same checks as CI:
 | Types (mypy) | `scripts/typecheck.sh` |
 | Lockfile in sync | `uv lock --check` |
 
-Tests are not a pre-commit hook; run them with `uv run pytest`.
+Tests are not a pre-commit hook, to keep commits fast; run them with
+`uv run pytest`.
 
 To run every hook on the whole repository: `uv run pre-commit run --all-files`.
 
