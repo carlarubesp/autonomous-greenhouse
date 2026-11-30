@@ -1,14 +1,15 @@
 """Helpers to test the services, which are folders of scripts, not packages.
 
 Each service reads its configuration and thresholds when it is imported, from
-paths relative to its own folder. The fixtures point those paths at the
+paths relative to its own folder. ``pytest_configure`` points those paths at the
 repository files and load a service module by file path, under a unique
 module name, with its folder on ``sys.path`` so its sibling imports work.
 """
 
 import importlib.util
+import os
 import sys
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -18,12 +19,10 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
-@pytest.fixture(scope="session", autouse=True)
-def repository_config() -> Iterator[None]:
-    with pytest.MonkeyPatch.context() as mp:
-        mp.setenv("GREENHOUSE_CONFIG", str(REPO_ROOT / "greenhouse.conf"))
-        mp.setenv("GREENHOUSE_THRESHOLDS", str(REPO_ROOT / "thresholds.json"))
-        yield
+def pytest_configure(config: pytest.Config) -> None:
+    # Before collection: test modules load services at import time.
+    os.environ.setdefault("GREENHOUSE_CONFIG", str(REPO_ROOT / "greenhouse.conf"))
+    os.environ.setdefault("GREENHOUSE_THRESHOLDS", str(REPO_ROOT / "thresholds.json"))
 
 
 def load_service_module(service: str, module: str) -> ModuleType:
