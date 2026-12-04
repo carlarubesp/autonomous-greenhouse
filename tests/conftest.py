@@ -48,13 +48,17 @@ def load_service_module(service: str, module: str) -> ModuleType:
 
 
 class FakeMqttClient:
-    """Records published messages instead of sending them."""
+    """Records published messages and subscriptions instead of sending them."""
 
     def __init__(self) -> None:
         self.published: list[tuple[str, Any]] = []
+        self.subscriptions: list[Any] = []
 
     def publish(self, topic: str, payload: Any = None) -> None:
         self.published.append((topic, payload))
+
+    def subscribe(self, topic: Any) -> None:
+        self.subscriptions.append(topic)
 
 
 def reading(**overrides: Any) -> dict[str, Any]:
