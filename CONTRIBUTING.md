@@ -91,6 +91,19 @@ Every commit then runs the same checks as CI:
 Tests are not a pre-commit hook, to keep commits fast; run them with
 `uv run pytest`.
 
+## Continuous integration
+
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every pull
+request and on every push to `main`:
+
+| Job | What it checks |
+|---|---|
+| Lint, types and tests | `uv lock --check`, ruff (lint and format) and mypy on the whole repository, and `pytest` |
+| Docker images build | `docker compose build` for every service |
+
+Both jobs must pass before a pull request can be merged. Actions are pinned
+to a commit SHA, with the version in a comment.
+
 To run every hook on the whole repository: `uv run pre-commit run --all-files`.
 
 ## Running the project

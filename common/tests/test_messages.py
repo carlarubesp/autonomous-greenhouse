@@ -2,6 +2,8 @@ import json
 from typing import Any
 
 import pytest
+from pydantic import ValidationError
+
 from greenhouse_common.messages import (
     ACTUATORS,
     ActuatorCommand,
@@ -12,7 +14,6 @@ from greenhouse_common.messages import (
     Reading,
     command_for,
 )
-from pydantic import ValidationError
 
 READING: dict[str, Any] = {
     "clock": 12,
