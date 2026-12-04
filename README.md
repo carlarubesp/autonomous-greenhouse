@@ -1,5 +1,7 @@
 # Autonomous Greenhouse
 
+[![CI](https://github.com/carlarubesp/autonomous-greenhouse/actions/workflows/ci.yml/badge.svg)](https://github.com/carlarubesp/autonomous-greenhouse/actions/workflows/ci.yml)
+
 An autonomous greenhouse controller built on the MAPE-K loop. It monitors
 six environmental metrics, detects critical states and trends, and uses
 actuators to keep the plants alive.

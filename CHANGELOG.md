@@ -28,6 +28,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `ActuatorState`, `ActuatorUpdate`, `Diagnosis`, `Plan` and the
   `ActuatorCommand` enum. Every service builds and parses its MQTT and
   Knowledge messages through them.
+- Continuous integration with GitHub Actions: lockfile, lint, format, types
+  and tests on the whole repository, and a build of every Docker image, on
+  each pull request and push to `main`.
 
 ### Changed
 
