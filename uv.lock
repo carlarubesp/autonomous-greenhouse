@@ -91,7 +91,7 @@ wheels = [
 
 [[package]]
 name = "autonomous-greenhouse"
-version = "0.1.0"
+version = "0.2.0"
 source = { virtual = "." }
 
 [package.dev-dependencies]
@@ -229,7 +229,7 @@ wheels = [
 
 [[package]]
 name = "greenhouse-analyzer"
-version = "0.1.0"
+version = "0.2.0"
 source = { virtual = "analyzer" }
 dependencies = [
     { name = "greenhouse-common" },
@@ -240,7 +240,7 @@ requires-dist = [{ name = "greenhouse-common", editable = "common" }]
 
 [[package]]
 name = "greenhouse-common"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "common" }
 dependencies = [
     { name = "paho-mqtt" },
@@ -257,7 +257,7 @@ requires-dist = [
 
 [[package]]
 name = "greenhouse-executor"
-version = "0.1.0"
+version = "0.2.0"
 source = { virtual = "executor" }
 dependencies = [
     { name = "greenhouse-common" },
@@ -268,7 +268,7 @@ requires-dist = [{ name = "greenhouse-common", editable = "common" }]
 
 [[package]]
 name = "greenhouse-knowledge"
-version = "0.1.0"
+version = "0.2.0"
 source = { virtual = "knowledge" }
 dependencies = [
     { name = "fastapi" },
@@ -287,7 +287,7 @@ requires-dist = [
 
 [[package]]
 name = "greenhouse-monitor"
-version = "0.1.0"
+version = "0.2.0"
 source = { virtual = "monitor" }
 dependencies = [
     { name = "greenhouse-common" },
@@ -298,7 +298,7 @@ requires-dist = [{ name = "greenhouse-common", editable = "common" }]
 
 [[package]]
 name = "greenhouse-planner"
-version = "0.1.0"
+version = "0.2.0"
 source = { virtual = "planner" }
 dependencies = [
     { name = "greenhouse-common" },
@@ -309,7 +309,7 @@ requires-dist = [{ name = "greenhouse-common", editable = "common" }]
 
 [[package]]
 name = "greenhouse-simulator"
-version = "0.1.0"
+version = "0.2.0"
 source = { virtual = "managed-resources" }
 dependencies = [
     { name = "greenhouse-common" },

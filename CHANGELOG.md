@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-04
+
+Foundations for the redesign: reproducible builds, tooling, tests, CI and
+published images. The control behaviour is unchanged from 0.1.0.
+
 ### Added
 
 - Architecture Decision Records in `docs/adr/` (ADR-0001 to ADR-0008).
@@ -74,5 +79,6 @@ Course project for *Autonomous Systems* (Università degli Studi dell'Aquila).
 - Docker Compose setup for the whole stack.
 - Design considerations document (`docs/design.typ`).
 
-[Unreleased]: https://github.com/carlarubesp/autonomous-greenhouse/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/carlarubesp/autonomous-greenhouse/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/carlarubesp/autonomous-greenhouse/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/carlarubesp/autonomous-greenhouse/releases/tag/v0.1.0
