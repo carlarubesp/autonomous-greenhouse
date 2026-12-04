@@ -1,8 +1,7 @@
-import json
-
 from greenhouse_common.config import load_settings
 from greenhouse_common.knowledge import KnowledgeClient
 from greenhouse_common.log import setup_logging
+from greenhouse_common.messages import Reading
 from greenhouse_common.mqtt import connect, create_client
 
 log = setup_logging("monitor")
@@ -40,7 +39,8 @@ class Monitor:
         log.debug("Commanded Analyzer to start analyzing")
 
     def insert_sensors_info(self, sensors_info):
-        self.knowledge.add_reading(json.loads(sensors_info))
+        reading = Reading.model_validate_json(sensors_info)
+        self.knowledge.add_reading(reading.model_dump())
         log.debug("Reading: %s", sensors_info)
 
     def reset_knowledge(self):
