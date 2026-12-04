@@ -40,7 +40,12 @@ class Greenhouse:
         self.nutrient_dosing = False
 
     def on_connect(self, client, userdata, flags, reason_code, properties):
-        log.info("Connected with result code %s", reason_code)
+        if reason_code.is_failure:
+            log.error("Connection refused: %s", reason_code)
+            return
+        log.info("Connected to broker.")
+        # Subscribe here so a reconnect restores the subscription.
+        client.subscribe(topics.actuator_commands)
 
     def on_disconnect(
         self, client, userdata, disconnect_flags, reason_code, properties
@@ -140,10 +145,11 @@ class Greenhouse:
 
     def start(self):
         client = create_client()
+        client.on_connect = self.on_connect
+        client.on_disconnect = self.on_disconnect
         client.on_message = self.on_message
 
         connect(client, settings)
-        client.subscribe(topics.actuator_commands)
         client.loop_start()
 
         while True:

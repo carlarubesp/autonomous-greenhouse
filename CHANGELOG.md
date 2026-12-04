@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Services subscribe in `on_connect`, so they keep receiving messages after
+  the broker restarts or the connection drops (subscriptions were made once
+  and lost on reconnect).
+- Services start even if the broker is not up yet, and reconnect with a
+  growing delay (1 to 30 s) instead of crashing.
+- The simulator's `on_connect` and `on_disconnect` callbacks were defined
+  but never registered.
+
 ## [0.2.0] - 2026-12-04
 
 Foundations for the redesign: reproducible builds, tooling, tests, CI and
