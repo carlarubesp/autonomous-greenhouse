@@ -1,8 +1,7 @@
-import json
-
 from greenhouse_common.config import load_settings
 from greenhouse_common.knowledge import KnowledgeClient
 from greenhouse_common.log import setup_logging
+from greenhouse_common.messages import ACTUATORS, Plan, command_for
 from greenhouse_common.mqtt import connect, create_client
 
 log = setup_logging("executor")
@@ -10,17 +9,6 @@ settings = load_settings()
 topics = settings.topics
 
 MQTT_TOPICS = [(topics.planner_plan, 0), (topics.reset, 0)]
-
-ACTUATOR_COMMANDS = {
-    "heater": ("HEATER_ON", "HEATER_OFF"),
-    "fan": ("FAN_ON", "FAN_OFF"),
-    "sprinklers": ("SPRINKLERS_ON", "SPRINKLERS_OFF"),
-    "co2_injector": ("CO2_ON", "CO2_OFF"),
-    "water_pump": ("WATER_PUMP_ON", "WATER_PUMP_OFF"),
-    "acid_dosing": ("ACID_DOSING_ON", "ACID_DOSING_OFF"),
-    "base_dosing": ("BASE_DOSING_ON", "BASE_DOSING_OFF"),
-    "nutrient_dosing": ("NUTRIENT_ON", "NUTRIENT_OFF"),
-}
 
 
 class Executor:
@@ -36,8 +24,8 @@ class Executor:
 
     def on_message(self, client, userdata, message):
         if message.topic == topics.planner_plan:
-            payload = json.loads(message.payload.decode("utf-8"))
-            self.execute(payload)
+            plan = Plan.model_validate_json(message.payload)
+            self.execute(plan.model_dump())
 
         elif message.topic == topics.reset:
             log.info("Executor received reset.")
@@ -57,14 +45,13 @@ class Executor:
         changes = {}
 
         for actuator, desired in plan.items():
-            if actuator not in ACTUATOR_COMMANDS:
+            if actuator not in ACTUATORS:
                 continue
             desired = bool(desired)
             if current.get(actuator, False) == desired:
                 continue
 
-            on_cmd, off_cmd = ACTUATOR_COMMANDS[actuator]
-            cmd = on_cmd if desired else off_cmd
+            cmd = command_for(actuator, desired)
             self.client.publish(topics.actuator_commands, cmd)
             changes[actuator] = desired
             log.info("Executed: %s", cmd)
