@@ -9,6 +9,8 @@ services:
       - greenhouse-net
 
   knowledge:
+    image: ghcr.io/carlarubesp/autonomous-greenhouse-knowledge:${GREENHOUSE_TAG:-latest}
+    pull_policy: build
     build:
       context: .
       dockerfile: knowledge/Dockerfile
@@ -27,6 +29,8 @@ services:
       - greenhouse-net
 
   monitor:
+    image: ghcr.io/carlarubesp/autonomous-greenhouse-monitor:${GREENHOUSE_TAG:-latest}
+    pull_policy: build
     build:
       context: .
       dockerfile: monitor/Dockerfile
@@ -47,6 +51,8 @@ services:
       - greenhouse-net
 
   analyzer:
+    image: ghcr.io/carlarubesp/autonomous-greenhouse-analyzer:${GREENHOUSE_TAG:-latest}
+    pull_policy: build
     build:
       context: .
       dockerfile: analyzer/Dockerfile
@@ -67,6 +73,8 @@ services:
       - greenhouse-net
 
   planner:
+    image: ghcr.io/carlarubesp/autonomous-greenhouse-planner:${GREENHOUSE_TAG:-latest}
+    pull_policy: build
     build:
       context: .
       dockerfile: planner/Dockerfile
@@ -87,6 +95,8 @@ services:
       - greenhouse-net
 
   executor:
+    image: ghcr.io/carlarubesp/autonomous-greenhouse-executor:${GREENHOUSE_TAG:-latest}
+    pull_policy: build
     build:
       context: .
       dockerfile: executor/Dockerfile
@@ -107,6 +117,8 @@ services:
       - greenhouse-net
 
   simulator:
+    image: ghcr.io/carlarubesp/autonomous-greenhouse-simulator:${GREENHOUSE_TAG:-latest}
+    pull_policy: build
     build:
       context: .
       dockerfile: managed-resources/Dockerfile
