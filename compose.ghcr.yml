@@ -1,0 +1,19 @@
+# Use the images published to GitHub Container Registry instead of building
+# from source (for example on a Raspberry Pi):
+#
+#   docker compose -f docker-compose.yml -f compose.ghcr.yml up
+#
+# GREENHOUSE_TAG selects the version (default: latest release; "edge" is main).
+services:
+  knowledge:
+    pull_policy: always
+  monitor:
+    pull_policy: always
+  analyzer:
+    pull_policy: always
+  planner:
+    pull_policy: always
+  executor:
+    pull_policy: always
+  simulator:
+    pull_policy: always
