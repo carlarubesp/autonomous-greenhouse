@@ -67,6 +67,24 @@ To stop everything:
 docker compose down
 ```
 
+The `Makefile` wraps the usual commands: `make up`, `make down`,
+`make logs`, `make check` (everything CI runs) and `make help` for the full
+list. Defaults such as `LOG_LEVEL` can be set in a `.env` file (see
+`.env.example`).
+
+### Option A2 — Published images (amd64 and arm64)
+
+Every release publishes the images to GitHub Container Registry for
+`linux/amd64` and `linux/arm64`, so the system also runs on a Raspberry Pi
+without building anything:
+
+```bash
+git clone https://github.com/carlarubesp/autonomous-greenhouse.git
+cd autonomous-greenhouse
+make up-ghcr                        # latest release
+GREENHOUSE_TAG=edge make up-ghcr    # current main
+```
+
 ### Option B — Local
 
 1. Install Mosquitto and start it:
@@ -127,7 +145,9 @@ docker compose down
     ├── managed-resources/     # Greenhouse simulator
     ├── monitor/               # MAPE-K Monitor
     ├── planner/               # MAPE-K Planner
+    ├── compose.ghcr.yml       # Overlay: use the published images instead of building
     ├── docker-compose.yml     # Orchestrates the full pipeline
+    ├── Makefile               # Common tasks (make help)
     ├── greenhouse.conf        # Shared configuration
     ├── mosquitto.conf         # Mosquitto configuration
     ├── pyproject.toml         # uv workspace (one pyproject.toml per service)

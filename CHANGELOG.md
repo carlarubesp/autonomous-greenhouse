@@ -31,6 +31,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Continuous integration with GitHub Actions: lockfile, lint, format, types
   and tests on the whole repository, and a build of every Docker image, on
   each pull request and push to `main`.
+- Multi-architecture images (`linux/amd64`, `linux/arm64`) published to
+  GitHub Container Registry: `:edge` from `main`, `:X.Y.Z`, `:X.Y` and
+  `:latest` from releases. `compose.ghcr.yml` runs the system from them.
+- `Makefile` with the common tasks (`make help`) and `.env.example`.
 
 ### Changed
 
@@ -44,6 +48,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   logs now appear in `docker compose logs` (they were stuck in the stdout
   buffer); per-reading messages are at debug level.
 - The `[topics]` section of `greenhouse.conf` lists the topics actually used.
+- Images are multi-stage and run as an unprivileged user; uv is no longer
+  shipped in them (about 205 MB instead of 299 MB).
 - MQTT JSON payloads are serialized by Pydantic, without spaces after
   separators. The content is unchanged.
 

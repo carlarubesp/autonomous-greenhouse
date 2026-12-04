@@ -75,8 +75,7 @@ the reference scenario runs. Every release updates [`CHANGELOG.md`](CHANGELOG.md
 ## Development setup
 
 ```bash
-uv sync --all-packages
-uv run pre-commit install
+make install    # uv sync --all-packages && uv run pre-commit install
 ```
 
 Every commit then runs the same checks as CI:
@@ -102,7 +101,14 @@ request and on every push to `main`:
 | Docker images build | `docker compose build` for every service |
 
 Both jobs must pass before a pull request can be merged. Actions are pinned
-to a commit SHA, with the version in a comment.
+to a commit SHA, with the version in a comment. Run the same checks locally
+with `make check`.
+
+[`.github/workflows/images.yml`](.github/workflows/images.yml) builds every
+service image for `linux/amd64` and `linux/arm64`. On pull requests that
+touch the build it only builds; on `main` it publishes `:edge` and
+`:sha-<commit>`, and on a version tag `:X.Y.Z`, `:X.Y` and `:latest`, to
+`ghcr.io/carlarubesp/autonomous-greenhouse-<service>`.
 
 To run every hook on the whole repository: `uv run pre-commit run --all-files`.
 
