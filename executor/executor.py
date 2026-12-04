@@ -17,10 +17,13 @@ class Executor:
         self.knowledge = KnowledgeClient(settings.knowledge_url)
 
     def on_connect(self, client, userdata, flags, reason_code, properties):
-        if not reason_code.is_failure:
-            log.info("Connected to broker.")
-        else:
-            client.reconnect_delay_set(min_delay=1, max_delay=30)
+        if reason_code.is_failure:
+            log.error("Connection refused: %s", reason_code)
+            return
+        log.info("Connected to broker.")
+        # Subscribe here, not once after connect(): a reconnect starts a
+        # clean session and would lose the subscriptions.
+        client.subscribe(MQTT_TOPICS)
 
     def on_message(self, client, userdata, message):
         if message.topic == topics.planner_plan:
@@ -62,11 +65,10 @@ class Executor:
         self.update_actuators(changes)
 
     def start(self):
-        connect(self.client, settings)
         self.client.on_connect = self.on_connect
         self.client.on_message = self.on_message
-        self.client.subscribe(MQTT_TOPICS)
-        self.client.loop_forever()
+        connect(self.client, settings)
+        self.client.loop_forever(retry_first_connection=True)
 
 
 if __name__ == "__main__":
