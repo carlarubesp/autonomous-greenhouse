@@ -1,6 +1,6 @@
 [project]
 name = "greenhouse-executor"
-version = "0.1.0"
+version = "0.2.0"
 description = "MAPE-K Executor: applies plans to the actuators."
 requires-python = ">=3.12,<3.13"
 dependencies = [

@@ -1,6 +1,6 @@
 [project]
 name = "greenhouse-common"
-version = "0.1.0"
+version = "0.2.0"
 description = "Shared configuration, MQTT and Knowledge clients and logging for the greenhouse services."
 requires-python = ">=3.12,<3.13"
 dependencies = [
