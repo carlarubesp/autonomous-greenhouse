@@ -118,7 +118,7 @@ docker compose down
 
     autonomous-greenhouse/
     ├── analyzer/              # MAPE-K Analyzer
-    ├── common/                # Shared package: settings, MQTT and Knowledge clients, logging
+    ├── common/                # Shared package: settings, message models, MQTT and Knowledge clients, logging
     ├── docs/                  # Design document (Typst source + PDF)
     ├── executor/              # MAPE-K Executor
     ├── knowledge/             # FastAPI knowledge base

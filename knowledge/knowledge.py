@@ -2,8 +2,7 @@ import uvicorn
 from fastapi import FastAPI
 
 from greenhouse_common.config import load_settings, load_thresholds
-from readSensors import ReadSensors
-from updateActuators import UpdateActuators
+from greenhouse_common.messages import ActuatorState, ActuatorUpdate, Reading
 
 settings = load_settings()
 
@@ -11,17 +10,8 @@ app = FastAPI(title="Knowledge")
 
 thresholds = load_thresholds()
 
-short_term_memory: list[ReadSensors] = []
-actuators_state = {
-    "heater": False,
-    "fan": False,
-    "sprinklers": False,
-    "co2_injector": False,
-    "water_pump": False,
-    "acid_dosing": False,
-    "base_dosing": False,
-    "nutrient_dosing": False,
-}
+short_term_memory: list[Reading] = []
+actuators_state = ActuatorState().model_dump()
 
 
 @app.get("/thresholds")
@@ -30,7 +20,7 @@ def get_thresholds():
 
 
 @app.post("/sensors")
-def update_sensors(information: ReadSensors):
+def update_sensors(information: Reading):
     short_term_memory.append(information)
     if len(short_term_memory) > 20:
         short_term_memory.pop(0)
@@ -43,7 +33,7 @@ def get_short_term_memory():
 
 
 @app.post("/actuators")
-def update_actuators(update: UpdateActuators):
+def update_actuators(update: ActuatorUpdate):
     changes = update.model_dump(exclude_none=True)
     actuators_state.update(changes)
     return actuators_state

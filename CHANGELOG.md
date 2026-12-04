@@ -24,6 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   v0.1.0 behaviour (including known limitations) before it changes.
 - Testing rules in `CONTRIBUTING.md`: test-driven development for new or
   changed behaviour, characterization tests before refactoring.
+- Shared message models (`greenhouse_common.messages`): `Reading`,
+  `ActuatorState`, `ActuatorUpdate`, `Diagnosis`, `Plan` and the
+  `ActuatorCommand` enum. Every service builds and parses its MQTT and
+  Knowledge messages through them.
 
 ### Changed
 
@@ -37,12 +41,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   logs now appear in `docker compose logs` (they were stuck in the stdout
   buffer); per-reading messages are at debug level.
 - The `[topics]` section of `greenhouse.conf` lists the topics actually used.
+- MQTT JSON payloads are serialized by Pydantic, without spaces after
+  separators. The content is unchanged.
 
 ### Removed
 
 - Per-service `requirements.txt` and `.dockerignore` files, replaced by the
   workspace manifests and a root `.dockerignore`.
 - Unused `requests` dependency of the simulator.
+- Knowledge's own `ReadSensors` and `UpdateActuators` models, replaced by the
+  shared ones.
 
 ## [0.1.0] - 2026-09-29
 

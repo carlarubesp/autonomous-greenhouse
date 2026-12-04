@@ -244,12 +244,14 @@ version = "0.1.0"
 source = { editable = "common" }
 dependencies = [
     { name = "paho-mqtt" },
+    { name = "pydantic" },
     { name = "requests" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "paho-mqtt", specifier = ">=2.2,<3" },
+    { name = "pydantic", specifier = ">=2.14,<3" },
     { name = "requests", specifier = ">=2.34,<3" },
 ]
 

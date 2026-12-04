@@ -1,8 +1,7 @@
-import json
-
 from greenhouse_common.config import load_settings, load_thresholds
 from greenhouse_common.knowledge import KnowledgeClient
 from greenhouse_common.log import setup_logging
+from greenhouse_common.messages import ActuatorState, Diagnosis, Plan
 from greenhouse_common.mqtt import connect, create_client
 
 log = setup_logging("planner")
@@ -27,8 +26,8 @@ class Planner:
 
     def on_message(self, client, userdata, message):
         if message.topic == topics.analyzer_command:
-            diagnosis = json.loads(message.payload.decode("utf-8"))
-            self.build_plan(diagnosis)
+            diagnosis = Diagnosis.model_validate_json(message.payload)
+            self.build_plan(diagnosis.model_dump())
 
         elif message.topic == topics.reset:
             log.info("Planner received reset.")
@@ -187,12 +186,12 @@ class Planner:
             reasons=reasons,
         )
 
-        payload = {
-            "clock": diagnosis["clock"],
-            "plan": plan,
-            "reasons": reasons,
-        }
-        self.client.publish(topics.planner_plan, json.dumps(payload))
+        payload = Plan(
+            clock=diagnosis["clock"],
+            plan=ActuatorState.model_validate(plan),
+            reasons=reasons,
+        )
+        self.client.publish(topics.planner_plan, payload.model_dump_json())
         if reasons:
             log.info("Plan at clock %s: %s", diagnosis["clock"], reasons)
         else:

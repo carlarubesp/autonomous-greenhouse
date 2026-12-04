@@ -1,10 +1,10 @@
-import json
 import random
 import time
 
 from calculate_metrics import CalculateMetrics
 from greenhouse_common.config import load_settings
 from greenhouse_common.log import setup_logging
+from greenhouse_common.messages import ActuatorCommand, Reading
 from greenhouse_common.mqtt import connect, create_client
 
 log = setup_logging("simulator")
@@ -98,44 +98,44 @@ class Greenhouse:
         }
 
     def apply_action(self, action):
-        if action == "HEATER_ON":
+        if action == ActuatorCommand.HEATER_ON:
             self.heater = True
-        elif action == "HEATER_OFF":
+        elif action == ActuatorCommand.HEATER_OFF:
             self.heater = False
 
-        elif action == "FAN_ON":
+        elif action == ActuatorCommand.FAN_ON:
             self.fan = True
-        elif action == "FAN_OFF":
+        elif action == ActuatorCommand.FAN_OFF:
             self.fan = False
 
-        elif action == "SPRINKLERS_ON":
+        elif action == ActuatorCommand.SPRINKLERS_ON:
             self.sprinklers = True
-        elif action == "SPRINKLERS_OFF":
+        elif action == ActuatorCommand.SPRINKLERS_OFF:
             self.sprinklers = False
 
-        elif action == "WATER_PUMP_ON":
+        elif action == ActuatorCommand.WATER_PUMP_ON:
             self.water_pump = True
-        elif action == "WATER_PUMP_OFF":
+        elif action == ActuatorCommand.WATER_PUMP_OFF:
             self.water_pump = False
 
-        elif action == "CO2_ON":
+        elif action == ActuatorCommand.CO2_ON:
             self.co2_injector = True
-        elif action == "CO2_OFF":
+        elif action == ActuatorCommand.CO2_OFF:
             self.co2_injector = False
 
-        elif action == "ACID_DOSING_ON":
+        elif action == ActuatorCommand.ACID_DOSING_ON:
             self.acid_dosing = True
-        elif action == "ACID_DOSING_OFF":
+        elif action == ActuatorCommand.ACID_DOSING_OFF:
             self.acid_dosing = False
 
-        elif action == "BASE_DOSING_ON":
+        elif action == ActuatorCommand.BASE_DOSING_ON:
             self.base_dosing = True
-        elif action == "BASE_DOSING_OFF":
+        elif action == ActuatorCommand.BASE_DOSING_OFF:
             self.base_dosing = False
 
-        elif action == "NUTRIENT_ON":
+        elif action == ActuatorCommand.NUTRIENT_ON:
             self.nutrient_dosing = True
-        elif action == "NUTRIENT_OFF":
+        elif action == ActuatorCommand.NUTRIENT_OFF:
             self.nutrient_dosing = False
 
     def start(self):
@@ -149,7 +149,8 @@ class Greenhouse:
         while True:
             self.next()
             latest_data = self.read_sensors()
-            client.publish(topics.sensors_status, json.dumps(latest_data))
+            reading = Reading.model_validate(latest_data)
+            client.publish(topics.sensors_status, reading.model_dump_json())
             time.sleep(0.5)
 
 
