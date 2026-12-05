@@ -11,6 +11,7 @@ import importlib.util
 import os
 import sys
 from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -59,6 +60,14 @@ class FakeMqttClient:
 
     def subscribe(self, topic: Any) -> None:
         self.subscriptions.append(topic)
+
+
+@dataclass
+class FakeMessage:
+    """The two fields of a paho-mqtt message that the services read."""
+
+    topic: str
+    payload: bytes
 
 
 def reading(**overrides: Any) -> dict[str, Any]:

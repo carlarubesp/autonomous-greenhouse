@@ -5,7 +5,7 @@ from calculate_metrics import CalculateMetrics
 from greenhouse_common.config import load_settings
 from greenhouse_common.log import setup_logging
 from greenhouse_common.messages import ActuatorCommand, Reading
-from greenhouse_common.mqtt import connect, create_client
+from greenhouse_common.mqtt import connect, create_client, discard_invalid_messages
 
 log = setup_logging("simulator")
 settings = load_settings()
@@ -55,6 +55,7 @@ class Greenhouse:
         else:
             log.info("Disconnected successfully.")
 
+    @discard_invalid_messages(log)
     def on_message(self, client, userdata, msg):
         topic = msg.topic
 
@@ -142,6 +143,9 @@ class Greenhouse:
             self.nutrient_dosing = True
         elif action == ActuatorCommand.NUTRIENT_OFF:
             self.nutrient_dosing = False
+
+        else:
+            log.warning("Discarded invalid message: unknown command %r", action)
 
     def start(self):
         client = create_client()

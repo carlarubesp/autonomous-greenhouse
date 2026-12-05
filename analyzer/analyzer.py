@@ -4,7 +4,7 @@ from greenhouse_common.config import load_settings, load_thresholds
 from greenhouse_common.knowledge import KnowledgeClient
 from greenhouse_common.log import setup_logging
 from greenhouse_common.messages import Diagnosis, Reading
-from greenhouse_common.mqtt import connect, create_client
+from greenhouse_common.mqtt import connect, create_client, discard_invalid_messages
 from symptoms import symptoms
 
 log = setup_logging("analyzer")
@@ -34,6 +34,7 @@ class Analyzer:
         # clean session and would lose the subscriptions.
         client.subscribe(MQTT_TOPICS)
 
+    @discard_invalid_messages(log)
     def on_message(self, client, userdata, message):
         msg = message.payload.decode("utf-8").strip()
 
