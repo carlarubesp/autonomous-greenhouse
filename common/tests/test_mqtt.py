@@ -1,7 +1,11 @@
+import logging
+
 import paho.mqtt.client as mqtt
+import pytest
 
 from greenhouse_common.config import Settings, Topics
-from greenhouse_common.mqtt import connect, create_client
+from greenhouse_common.messages import Reading
+from greenhouse_common.mqtt import connect, create_client, discard_invalid_messages
 
 
 def test_client_uses_callback_api_v2() -> None:
@@ -41,3 +45,52 @@ def test_connect_does_not_fail_when_the_broker_is_down() -> None:
     client = create_client()
 
     connect(client, make_settings(port=1))
+
+
+class Message:
+    topic = "t"
+    payload = b""
+
+
+def test_a_handler_that_succeeds_is_called_with_its_arguments() -> None:
+    calls: list[tuple[object, ...]] = []
+
+    @discard_invalid_messages(logging.getLogger("test"))
+    def handler(*args: object) -> None:
+        calls.append(args)
+
+    message = Message()
+    handler("client", "userdata", message)
+
+    assert calls == [("client", "userdata", message)]
+
+
+def test_an_invalid_message_is_logged_and_discarded(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    @discard_invalid_messages(logging.getLogger("test"))
+    def handler(client: object, userdata: object, message: Message) -> None:
+        Reading.model_validate_json(message.payload)
+
+    handler(None, None, Message())
+
+    [record] = caplog.records
+    assert record.levelno == logging.WARNING
+    assert "Discarded invalid message on t" in record.getMessage()
+
+
+def test_an_unexpected_error_is_logged_with_its_traceback_and_swallowed(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    # A bug or a failing dependency while handling one message must not end
+    # the network loop either; the traceback goes to the logs.
+    @discard_invalid_messages(logging.getLogger("test"))
+    def handler(client: object, userdata: object, message: Message) -> None:
+        raise RuntimeError("boom")
+
+    handler(None, None, Message())
+
+    [record] = caplog.records
+    assert record.levelno == logging.ERROR
+    assert record.exc_info is not None
+    assert "t" in record.getMessage()
