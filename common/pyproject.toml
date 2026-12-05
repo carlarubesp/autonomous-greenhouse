@@ -7,6 +7,7 @@ dependencies = [
     "paho-mqtt>=2.2,<3",
     "pydantic>=2.14,<3",
     "requests>=2.34,<3",
+    "urllib3>=2.5,<3",
 ]
 
 [build-system]

@@ -21,6 +21,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   it used to raise inside the callback and stop the service. Any other error
   while handling a message is logged with its traceback, and the service
   goes on with the next message.
+- Requests to Knowledge time out (2 s to connect, 3 s to answer) instead of
+  waiting forever. Failed connections are retried up to three times; reads
+  are also retried on timeouts and 502/503/504. New readings are never
+  retried, so they cannot be stored twice. An error status now raises instead
+  of being returned as if it were data.
 
 ## [0.2.0] - 2026-12-04
 
