@@ -2,7 +2,7 @@ from greenhouse_common.config import load_settings
 from greenhouse_common.knowledge import KnowledgeClient
 from greenhouse_common.log import setup_logging
 from greenhouse_common.messages import ACTUATORS, Plan, command_for
-from greenhouse_common.mqtt import connect, create_client
+from greenhouse_common.mqtt import connect, create_client, discard_invalid_messages
 
 log = setup_logging("executor")
 settings = load_settings()
@@ -25,6 +25,7 @@ class Executor:
         # clean session and would lose the subscriptions.
         client.subscribe(MQTT_TOPICS)
 
+    @discard_invalid_messages(log)
     def on_message(self, client, userdata, message):
         if message.topic == topics.planner_plan:
             plan = Plan.model_validate_json(message.payload)

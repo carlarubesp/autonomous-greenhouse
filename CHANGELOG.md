@@ -16,6 +16,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   growing delay (1 to 30 s) instead of crashing.
 - The simulator's `on_connect` and `on_disconnect` callbacks were defined
   but never registered.
+- An invalid MQTT message (broken JSON, missing fields, bytes that are not
+  UTF-8, an unknown actuator command) is logged as a warning and discarded;
+  it used to raise inside the callback and stop the service. Any other error
+  while handling a message is logged with its traceback, and the service
+  goes on with the next message.
 
 ## [0.2.0] - 2026-12-04
 
