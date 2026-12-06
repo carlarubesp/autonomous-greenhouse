@@ -112,7 +112,7 @@ class Analyzer:
             return None
 
         clock = sensors_info[-1]["clock"]
-        if clock == 0 or clock % 20 != 0:
+        if clock % 20 != 0:
             return None
 
         for elem in sensors_info:
