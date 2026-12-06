@@ -14,6 +14,10 @@ topics = settings.topics
 # Seed for reproducibility
 random.seed(42)
 
+# Simulated time of day: 1 tick = 1 minute, from 0 to 1439.
+MINUTES_PER_DAY = 1440
+NIGHT_STARTS = 720  # minutes 0-719 are day, 720-1439 are night
+
 
 class Greenhouse:
     def __init__(self):
@@ -63,14 +67,9 @@ class Greenhouse:
             self.apply_action(msg.payload.decode("utf-8"))
 
     def next(self):
-        if self.clock >= 1440:
-            self.clock = 0
-            self.is_day = True
-
-        if self.clock >= 720:
-            self.is_day = False
-
-        self.clock += 1
+        # Advance to the next minute, then simulate it with its own profile.
+        self.clock = (self.clock + 1) % MINUTES_PER_DAY
+        self.is_day = self.clock < NIGHT_STARTS
 
         self.temperature = CalculateMetrics.change_temperature(
             self.temperature, self.is_day, self.heater, self.fan

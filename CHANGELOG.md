@@ -26,6 +26,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   are also retried on timeouts and 502/503/504. New readings are never
   retried, so they cannot be stored twice. An error status now raises instead
   of being returned as if it were data.
+- The simulator clock runs from 0 to 1439 and night starts at minute 720, as
+  documented; it ran from 1 to 1440 and reported day at minute 720. Each
+  minute is now simulated with its own day or night profile. The analyzer
+  also computes the twenty-minute average at minute 0 (midnight).
+
+### Added
+
+- Characterization tests for the simulator: clock, readings, actuator
+  commands and the physics formulas.
 
 ## [0.2.0] - 2026-12-04
 
