@@ -114,9 +114,14 @@ class TestTwentyMinuteAverage:
     def test_no_readings(self, analyzer: Any) -> None:
         assert analyzer.twenty_min_average([]) is None
 
-    @pytest.mark.parametrize("clock", [0, 1, 19, 21, 39])
+    @pytest.mark.parametrize("clock", [1, 19, 21, 39])
     def test_only_at_multiples_of_twenty(self, analyzer: Any, clock: int) -> None:
         assert analyzer.twenty_min_average([reading(clock=clock)]) is None
+
+    def test_also_at_midnight(self, analyzer: Any) -> None:
+        # The simulator clock wraps from 1439 to 0, so minute 0 closes the
+        # last twenty-minute window of the day.
+        assert analyzer.twenty_min_average([reading(clock=0)]) is not None
 
     def test_averages_every_metric_over_the_window(self, analyzer: Any) -> None:
         readings = [reading(clock=19, temperature=20.0), reading(clock=20, ph=7.0)]

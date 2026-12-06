@@ -46,6 +46,35 @@ class TestClock:
         assert clocks == [1, 2, 3, 4, 5]
 
 
+class TestDayAndNight:
+    """The documented contract (docs/design.typ, ADR-0004): the clock runs
+    from 0 to 1439; minutes 0-719 are day and 720-1439 are night."""
+
+    def test_the_clock_runs_from_0_to_1439(self, greenhouse: Any) -> None:
+        clocks = [r["clock"] for r in run_day(greenhouse, 2 * 1440)]
+
+        assert min(clocks) == 0
+        assert max(clocks) == 1439
+        assert clocks[1438:1441] == [1439, 0, 1]
+
+    def test_is_day_exactly_before_minute_720(self, greenhouse: Any) -> None:
+        for r in run_day(greenhouse, 2 * 1440):
+            assert r["is_day"] is (r["clock"] < 720), r["clock"]
+
+    @pytest.mark.usefixtures("no_noise")
+    @pytest.mark.parametrize(("before", "night"), [(718, False), (719, True)])
+    def test_each_minute_is_simulated_with_its_own_profile(
+        self, greenhouse: Any, before: int, night: bool
+    ) -> None:
+        greenhouse.clock = before
+        greenhouse.temperature = 20.0
+
+        greenhouse.next()
+
+        expected = CalculateMetrics.change_temperature(20.0, not night, False, False)
+        assert greenhouse.read_sensors()["temperature"] == round(expected, 2)
+
+
 class TestReading:
     def test_is_a_valid_reading_message(self, greenhouse: Any) -> None:
         greenhouse.next()
