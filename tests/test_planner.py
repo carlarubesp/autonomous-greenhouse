@@ -5,7 +5,7 @@ import json
 from typing import Any
 
 import pytest
-from conftest import FakeMqttClient, load_service_module, reading
+from conftest import FakeMqttClient, diagnosis, load_service_module
 
 planner_module = load_service_module("planner", "planner")
 
@@ -38,7 +38,7 @@ def plan_for(
     """Build a plan for one reading and return the published payload."""
     if actuators is not None:
         planner.get_actuators = lambda: dict(actuators)
-    planner.build_plan({"clock": 5, "reading": reading(clock=5, **values)})
+    planner.build_plan(diagnosis(clock=5, **values))
     topic, payload = planner.client.published[-1]
     assert topic == "greenhouse/planner/plan"
     return json.loads(payload)
@@ -169,6 +169,16 @@ class TestBuildPlan:
     def test_unreadable_actuator_state_publishes_nothing(self, planner: Any) -> None:
         planner.get_actuators = lambda: None
 
-        planner.build_plan({"clock": 5, "reading": reading()})
+        planner.build_plan(diagnosis(clock=5))
 
         assert planner.client.published == []
+
+    def test_the_plan_carries_the_run_and_seq_of_its_reading(
+        self, planner: Any
+    ) -> None:
+        planner.build_plan(diagnosis(run_id="run-7", seq=41))
+
+        _, payload = planner.client.published[-1]
+        plan = json.loads(payload)
+        assert (plan["run_id"], plan["seq"]) == ("run-7", 41)
+        assert plan["ts"].endswith("Z")

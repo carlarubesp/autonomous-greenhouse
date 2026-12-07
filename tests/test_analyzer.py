@@ -1,6 +1,7 @@
 """Characterization tests: they pin down what the analyzer does today
 (v0.1.0 behaviour), so later refactors can prove they change nothing."""
 
+import json
 from typing import Any
 
 import pytest
@@ -187,7 +188,10 @@ class TestAnalyze:
 
         diagnosis = analyzer.analyze()
 
+        ts = diagnosis.pop("ts")
         assert diagnosis == {
+            "run_id": "run-1",
+            "seq": 1,
             "clock": 7,
             "is_day": True,
             "reading": last,
@@ -195,6 +199,15 @@ class TestAnalyze:
             "symptoms": ["heating_risk"],
             "trends": {},
         }
+        assert ts.endswith("Z")
+
+    def test_the_diagnosis_can_be_published(self, analyzer: Any) -> None:
+        analyzer.get_sensors_info = lambda: [reading()]
+
+        analyzer.command_planner(analyzer.analyze())
+
+        _, payload = analyzer.client.published[-1]
+        assert json.loads(payload)["seq"] == 1
 
     def test_command_planner_publishes_the_diagnosis(self, analyzer: Any) -> None:
         analyzer.command_planner({"clock": 7})

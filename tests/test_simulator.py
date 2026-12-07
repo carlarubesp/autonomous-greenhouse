@@ -4,6 +4,7 @@ They pin down what the simulator does today, so the physics can be
 rebalanced later (phase 2) knowing exactly what changes.
 """
 
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
@@ -73,6 +74,29 @@ class TestDayAndNight:
 
         expected = CalculateMetrics.change_temperature(20.0, not night, False, False)
         assert greenhouse.read_sensors()["temperature"] == round(expected, 2)
+
+
+class TestStamp:
+    def test_seq_starts_at_0_and_never_wraps(self, greenhouse: Any) -> None:
+        seqs = [r["seq"] for r in run_day(greenhouse, 1441)]
+
+        assert seqs == list(range(1441))
+
+    def test_run_id_is_fixed_for_a_run_and_new_for_each_run(self) -> None:
+        first = greenhouse_module.Greenhouse()
+        second = greenhouse_module.Greenhouse()
+
+        ids = {r["run_id"] for r in run_day(first, 3)}
+
+        assert len(ids) == 1
+        assert ids != {r["run_id"] for r in run_day(second, 1)}
+
+    def test_ts_is_the_current_utc_time(self, greenhouse: Any) -> None:
+        before = datetime.now(UTC)
+        greenhouse.next()
+        ts = Reading.model_validate(greenhouse.read_sensors()).ts
+
+        assert before <= ts <= datetime.now(UTC)
 
 
 class TestReading:
