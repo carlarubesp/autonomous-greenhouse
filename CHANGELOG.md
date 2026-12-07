@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking (MQTT messages):** `run_id`, `seq` and `ts` are required in
+  readings, diagnoses and plans.
+
 ### Fixed
 
 - Services subscribe in `on_connect`, so they keep receiving messages after
@@ -33,6 +38,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Readings, diagnoses and plans carry `run_id` (a new id each time the
+  simulator starts), `seq` (the reading's position in the run, from 0, never
+  wrapping) and `ts` (UTC timestamp, ISO 8601), as decided in ADR-0004.
+  Diagnoses and plans carry the `run_id` and `seq` of their reading.
+- The planner and the executor discard, with a warning, diagnoses and plans
+  that arrive out of order (not newer than the last one from the same run).
+  After a simulator restart they follow the new run; late messages from the
+  previous run are discarded.
 - Characterization tests for the simulator: clock, readings, actuator
   commands and the physics formulas.
 
