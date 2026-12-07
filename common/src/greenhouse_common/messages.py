@@ -5,10 +5,11 @@ updates go through the Knowledge REST API; actuator commands are plain-text
 MQTT payloads.
 """
 
+from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import AwareDatetime, BaseModel, Field, field_serializer
 
 ACTUATORS = (
     "heater",
@@ -24,7 +25,32 @@ ACTUATORS = (
 Trend = Literal["going up", "going down"]
 
 
-class Reading(BaseModel):
+def utc_now() -> datetime:
+    """The current time, in UTC."""
+    return datetime.now(UTC)
+
+
+class Stamped(BaseModel):
+    """Where a message comes from in time (ADR-0004).
+
+    - ``run_id``: id of the run of the data source (a new one each time the
+      simulator or gateway starts).
+    - ``seq``: position of the reading in that run, from 0, never wrapping.
+      Diagnoses and plans carry the ``seq`` of the reading they come from.
+    - ``ts``: when the message was produced, with a time zone; serialized in
+      UTC as ISO 8601 with a ``Z``.
+    """
+
+    run_id: str = Field(min_length=1)
+    seq: int = Field(ge=0)
+    ts: AwareDatetime
+
+    @field_serializer("ts")
+    def _ts_in_utc(self, ts: datetime) -> str:
+        return ts.astimezone(UTC).isoformat().replace("+00:00", "Z")
+
+
+class Reading(Stamped):
     """One sample of every sensor, published by the simulator each tick."""
 
     clock: int
@@ -63,7 +89,7 @@ class ActuatorUpdate(BaseModel):
     nutrient_dosing: bool | None = None
 
 
-class Diagnosis(BaseModel):
+class Diagnosis(Stamped):
     """What the analyzer found in the latest reading, sent to the planner."""
 
     clock: int
@@ -74,7 +100,7 @@ class Diagnosis(BaseModel):
     trends: dict[str, Trend]
 
 
-class Plan(BaseModel):
+class Plan(Stamped):
     """The desired actuator state, sent by the planner to the executor."""
 
     clock: int

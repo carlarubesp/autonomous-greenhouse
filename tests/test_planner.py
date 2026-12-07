@@ -98,7 +98,11 @@ class TestBuildPlan:
     def test_ideal_reading_changes_nothing(self, planner: Any) -> None:
         payload = plan_for(planner)
 
-        assert payload == {"clock": 5, "plan": ALL_OFF, "reasons": []}
+        assert {k: payload[k] for k in ("clock", "plan", "reasons")} == {
+            "clock": 5,
+            "plan": ALL_OFF,
+            "reasons": [],
+        }
 
     def test_hot_day_turns_the_fan_on(self, planner: Any) -> None:
         payload = plan_for(planner, temperature=27.0)

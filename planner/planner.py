@@ -1,7 +1,7 @@
 from greenhouse_common.config import load_settings, load_thresholds
 from greenhouse_common.knowledge import KnowledgeClient
 from greenhouse_common.log import setup_logging
-from greenhouse_common.messages import ActuatorState, Diagnosis, Plan
+from greenhouse_common.messages import ActuatorState, Diagnosis, Plan, utc_now
 from greenhouse_common.mqtt import connect, create_client, discard_invalid_messages
 
 log = setup_logging("planner")
@@ -191,6 +191,9 @@ class Planner:
         )
 
         payload = Plan(
+            run_id=diagnosis["run_id"],
+            seq=diagnosis["seq"],
+            ts=utc_now(),
             clock=diagnosis["clock"],
             plan=ActuatorState.model_validate(plan),
             reasons=reasons,
