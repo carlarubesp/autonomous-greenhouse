@@ -1,10 +1,11 @@
 import random
 import time
+import uuid
 
 from calculate_metrics import CalculateMetrics
 from greenhouse_common.config import load_settings
 from greenhouse_common.log import setup_logging
-from greenhouse_common.messages import ActuatorCommand, Reading
+from greenhouse_common.messages import ActuatorCommand, Reading, utc_now
 from greenhouse_common.mqtt import connect, create_client, discard_invalid_messages
 
 log = setup_logging("simulator")
@@ -32,6 +33,11 @@ class Greenhouse:
         # Internal clock (1 tick = 1 minute)
         self.clock = 0
         self.is_day = True
+
+        # Stamp of the readings (ADR-0004): a new run_id on every start, and
+        # a sequence number that is 0 for the first reading and never wraps.
+        self.run_id = uuid.uuid4().hex
+        self.seq = -1
 
         # Actuators
         self.heater = False
@@ -68,6 +74,7 @@ class Greenhouse:
 
     def next(self):
         # Advance to the next minute, then simulate it with its own profile.
+        self.seq += 1
         self.clock = (self.clock + 1) % MINUTES_PER_DAY
         self.is_day = self.clock < NIGHT_STARTS
 
@@ -92,6 +99,9 @@ class Greenhouse:
 
     def read_sensors(self):
         return {
+            "run_id": self.run_id,
+            "seq": self.seq,
+            "ts": utc_now(),
             "clock": self.clock,
             "is_day": self.is_day,
             "temperature": round(self.temperature, 2),

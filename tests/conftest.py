@@ -73,6 +73,9 @@ class FakeMessage:
 def reading(**overrides: Any) -> dict[str, Any]:
     """A sensor reading with every metric at its ideal daytime value."""
     base: dict[str, Any] = {
+        "run_id": "run-1",
+        "seq": 1,
+        "ts": "2026-12-07T10:00:00Z",
         "clock": 1,
         "is_day": True,
         "temperature": 22.0,
@@ -84,6 +87,22 @@ def reading(**overrides: Any) -> dict[str, Any]:
     }
     base.update(overrides)
     return base
+
+
+def diagnosis(**overrides: Any) -> dict[str, Any]:
+    """A diagnosis of ``reading(**overrides)`` with no findings."""
+    last = reading(**overrides)
+    return {
+        "run_id": last["run_id"],
+        "seq": last["seq"],
+        "ts": "2026-12-07T10:00:01Z",
+        "clock": last["clock"],
+        "is_day": last["is_day"],
+        "reading": last,
+        "alarm": False,
+        "symptoms": [],
+        "trends": {},
+    }
 
 
 @pytest.fixture

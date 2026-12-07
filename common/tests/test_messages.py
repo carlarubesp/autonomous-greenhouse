@@ -15,7 +15,11 @@ from greenhouse_common.messages import (
     command_for,
 )
 
+TS = "2026-12-07T10:00:00Z"
+STAMP: dict[str, Any] = {"run_id": "run-1", "seq": 42, "ts": TS}
+
 READING: dict[str, Any] = {
+    **STAMP,
     "clock": 12,
     "is_day": True,
     "temperature": 22.5,
@@ -33,7 +37,7 @@ class TestReading:
     def test_round_trips_the_simulator_payload(self) -> None:
         reading = Reading.model_validate_json(json.dumps(READING))
 
-        assert reading.model_dump() == READING
+        assert json.loads(reading.model_dump_json()) == READING
 
     def test_every_metric_is_required(self) -> None:
         incomplete = {k: v for k, v in READING.items() if k != "ph"}
@@ -44,6 +48,30 @@ class TestReading:
     def test_rejects_a_non_numeric_metric(self) -> None:
         with pytest.raises(ValidationError):
             Reading.model_validate({**READING, "co2": "high"})
+
+
+class TestStamp:
+    """Every reading, diagnosis and plan says which run of the data source
+    it comes from, its position in that run and when it was produced
+    (ADR-0004)."""
+
+    @pytest.mark.parametrize("field", ["run_id", "seq", "ts"])
+    def test_is_required(self, field: str) -> None:
+        with pytest.raises(ValidationError):
+            Reading.model_validate({k: v for k, v in READING.items() if k != field})
+
+    def test_seq_cannot_be_negative(self) -> None:
+        with pytest.raises(ValidationError):
+            Reading.model_validate({**READING, "seq": -1})
+
+    def test_ts_must_have_a_time_zone(self) -> None:
+        with pytest.raises(ValidationError):
+            Reading.model_validate({**READING, "ts": "2026-12-07T10:00:00"})
+
+    def test_ts_is_serialized_in_utc(self) -> None:
+        reading = Reading.model_validate({**READING, "ts": "2026-12-07T11:00:00+01:00"})
+
+        assert json.loads(reading.model_dump_json())["ts"] == TS
 
 
 class TestActuators:
@@ -70,16 +98,20 @@ class TestActuators:
 
 class TestDiagnosis:
     def test_bundles_reading_and_findings(self) -> None:
-        diagnosis = Diagnosis(
-            clock=12,
-            is_day=True,
-            reading=Reading.model_validate(READING),
-            alarm=False,
-            symptoms=["heating_risk"],
-            trends={"co2": "going down"},
+        diagnosis = Diagnosis.model_validate(
+            {
+                **STAMP,
+                "clock": 12,
+                "is_day": True,
+                "reading": READING,
+                "alarm": False,
+                "symptoms": ["heating_risk"],
+                "trends": {"co2": "going down"},
+            }
         )
 
-        assert diagnosis.model_dump() == {
+        assert json.loads(diagnosis.model_dump_json()) == {
+            **STAMP,
             "clock": 12,
             "is_day": True,
             "reading": READING,
@@ -90,24 +122,32 @@ class TestDiagnosis:
 
     def test_rejects_an_unknown_trend(self) -> None:
         with pytest.raises(ValidationError):
-            Diagnosis(
-                clock=12,
-                is_day=True,
-                reading=Reading.model_validate(READING),
-                alarm=False,
-                symptoms=[],
-                trends={"co2": "sideways"},  # type: ignore[dict-item]
+            Diagnosis.model_validate(
+                {
+                    **STAMP,
+                    "clock": 12,
+                    "is_day": True,
+                    "reading": READING,
+                    "alarm": False,
+                    "symptoms": [],
+                    "trends": {"co2": "sideways"},
+                }
             )
 
 
 class TestPlan:
     def test_round_trips_the_planner_payload(self) -> None:
-        payload = {"clock": 5, "plan": {**ALL_OFF, "fan": True}, "reasons": ["x"]}
+        payload = {
+            **STAMP,
+            "clock": 5,
+            "plan": {**ALL_OFF, "fan": True},
+            "reasons": ["x"],
+        }
 
         plan = Plan.model_validate_json(json.dumps(payload))
 
         assert plan.plan.fan is True
-        assert plan.model_dump() == payload
+        assert json.loads(plan.model_dump_json()) == payload
 
 
 class TestCommands:

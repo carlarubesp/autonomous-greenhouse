@@ -3,7 +3,7 @@ import json
 from greenhouse_common.config import load_settings, load_thresholds
 from greenhouse_common.knowledge import KnowledgeClient
 from greenhouse_common.log import setup_logging
-from greenhouse_common.messages import Diagnosis, Reading
+from greenhouse_common.messages import Diagnosis, Reading, utc_now
 from greenhouse_common.mqtt import connect, create_client, discard_invalid_messages
 from symptoms import symptoms
 
@@ -182,6 +182,9 @@ class Analyzer:
             log.info("Tendency detected: %s", trends)
 
         diagnosis = Diagnosis(
+            run_id=last["run_id"],
+            seq=last["seq"],
+            ts=utc_now(),
             clock=last["clock"],
             is_day=last["is_day"],
             reading=Reading.model_validate(last),
