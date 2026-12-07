@@ -3,6 +3,7 @@ from greenhouse_common.knowledge import KnowledgeClient
 from greenhouse_common.log import setup_logging
 from greenhouse_common.messages import ACTUATORS, Plan, command_for
 from greenhouse_common.mqtt import connect, create_client, discard_invalid_messages
+from greenhouse_common.ordering import SequenceGuard
 
 log = setup_logging("executor")
 settings = load_settings()
@@ -15,6 +16,7 @@ class Executor:
     def __init__(self):
         self.client = create_client()
         self.knowledge = KnowledgeClient(settings.knowledge_url)
+        self.order = SequenceGuard()
 
     def on_connect(self, client, userdata, flags, reason_code, properties):
         if reason_code.is_failure:
@@ -29,6 +31,13 @@ class Executor:
     def on_message(self, client, userdata, message):
         if message.topic == topics.planner_plan:
             plan = Plan.model_validate_json(message.payload)
+            if not self.order.accept(plan.run_id, plan.seq):
+                log.warning(
+                    "Discarded out-of-order plan: run %s, seq %s",
+                    plan.run_id,
+                    plan.seq,
+                )
+                return
             self.execute(plan.model_dump())
 
         elif message.topic == topics.reset:
