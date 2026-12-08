@@ -74,10 +74,22 @@ class KnowledgeClient:
         """Empty the short-term memory."""
         self._post("/short-term/reset")
 
-    def get_actuators(self) -> dict[str, bool]:
-        """Return the current state of every actuator."""
-        state: dict[str, bool] = self._get("/actuators")
-        return state
+    def get_actuators(self) -> dict[str, Any] | None:
+        """Return the latest actuator report, or None if there is none yet."""
+        try:
+            report: dict[str, Any] = self._get("/actuators")
+        except requests.HTTPError as error:
+            if error.response is not None and error.response.status_code == 404:
+                return None
+            raise
+        return report
+
+    def set_actuators(self, report: dict[str, Any]) -> None:
+        """Replace the actuator state with a new report."""
+        response = self._session.put(
+            self._url("/actuators"), json=report, timeout=self._timeout
+        )
+        response.raise_for_status()
 
     def update_actuators(self, changes: dict[str, bool]) -> dict[str, bool]:
         """Update the given actuators and return the full new state."""

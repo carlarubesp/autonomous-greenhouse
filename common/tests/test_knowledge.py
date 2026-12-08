@@ -20,7 +20,7 @@ class FakeResponse:
 
     def raise_for_status(self) -> None:
         if self.status_code >= 400:
-            raise requests.HTTPError(f"{self.status_code} error")
+            raise requests.HTTPError(f"{self.status_code} error", response=self)  # type: ignore[arg-type]
 
 
 class FakeSession:

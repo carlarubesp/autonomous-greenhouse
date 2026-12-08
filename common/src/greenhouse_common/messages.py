@@ -1,8 +1,8 @@
 """Contracts of the messages exchanged by the services.
 
-Readings, diagnoses and plans travel as JSON over MQTT; actuator state and
-updates go through the Knowledge REST API; actuator commands are plain-text
-MQTT payloads.
+Readings, actuator reports, diagnoses and plans travel as JSON over MQTT;
+the monitor stores readings and actuator reports in Knowledge through its REST
+API; actuator commands are plain-text MQTT payloads.
 """
 
 from datetime import UTC, datetime
@@ -74,6 +74,17 @@ class ActuatorState(BaseModel):
     acid_dosing: bool = False
     base_dosing: bool = False
     nutrient_dosing: bool = False
+
+
+class ActuatorReport(Stamped):
+    """The real state of the actuators during a tick (ADR-0009).
+
+    Published by the simulator (or hardware gateway) every tick, retained,
+    with the stamp of that tick's reading and before it. The monitor stores
+    it in Knowledge, the only place the planner and executor read it from.
+    """
+
+    actuators: ActuatorState
 
 
 class ActuatorUpdate(BaseModel):
