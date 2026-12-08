@@ -27,3 +27,4 @@ free number.
 | [0006](0006-telegraf-ingestion.md) | Telegraf for data ingestion | Accepted |
 | [0007](0007-frontend-react-vite-grafana.md) | Own frontend with React, TypeScript and Vite; Grafana for history | Accepted |
 | [0008](0008-hardware-abstraction.md) | Hardware gateway replaces the simulator at the edge | Accepted |
+| [0009](0009-actuator-state-from-the-managed-resource.md) | The managed resource is the source of truth for actuator state | Accepted |
