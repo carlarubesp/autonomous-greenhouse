@@ -53,10 +53,15 @@ class FakeMqttClient:
 
     def __init__(self) -> None:
         self.published: list[tuple[str, Any]] = []
+        self.retained: list[str] = []
         self.subscriptions: list[Any] = []
 
-    def publish(self, topic: str, payload: Any = None) -> None:
+    def publish(
+        self, topic: str, payload: Any = None, qos: int = 0, retain: bool = False
+    ) -> None:
         self.published.append((topic, payload))
+        if retain:
+            self.retained.append(topic)
 
     def subscribe(self, topic: Any) -> None:
         self.subscriptions.append(topic)
@@ -102,6 +107,33 @@ def diagnosis(**overrides: Any) -> dict[str, Any]:
         "alarm": False,
         "symptoms": [],
         "trends": {},
+    }
+
+
+ALL_OFF: dict[str, bool] = dict.fromkeys(
+    (
+        "heater",
+        "fan",
+        "sprinklers",
+        "co2_injector",
+        "water_pump",
+        "acid_dosing",
+        "base_dosing",
+        "nutrient_dosing",
+    ),
+    False,
+)
+
+
+def actuator_report(
+    run_id: str = "run-1", seq: int = 1, **actuators: bool
+) -> dict[str, Any]:
+    """The actuator state of tick ``seq``: everything off but ``actuators``."""
+    return {
+        "run_id": run_id,
+        "seq": seq,
+        "ts": "2026-12-07T10:00:00Z",
+        "actuators": {**ALL_OFF, **actuators},
     }
 
 
