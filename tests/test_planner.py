@@ -37,7 +37,7 @@ def plan_for(
 ) -> Any:
     """Build a plan for one reading and return the published payload."""
     if actuators is not None:
-        planner.get_actuators = lambda: actuator_report(**actuators)
+        planner.get_actuators = lambda: {**actuator_report(), "actuators": actuators}
     planner.build_plan(diagnosis(clock=5, **values))
     topic, payload = planner.client.published[-1]
     assert topic == "greenhouse/planner/plan"

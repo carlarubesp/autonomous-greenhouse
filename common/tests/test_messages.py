@@ -9,7 +9,6 @@ from greenhouse_common.messages import (
     ActuatorCommand,
     ActuatorReport,
     ActuatorState,
-    ActuatorUpdate,
     Diagnosis,
     Plan,
     Reading,
@@ -90,11 +89,6 @@ class TestActuators:
 
     def test_state_defaults_to_everything_off(self) -> None:
         assert ActuatorState().model_dump() == ALL_OFF
-
-    def test_update_keeps_only_the_given_actuators(self) -> None:
-        update = ActuatorUpdate.model_validate({"fan": True})
-
-        assert update.model_dump(exclude_none=True) == {"fan": True}
 
 
 class TestActuatorReport:

@@ -3,7 +3,7 @@ from greenhouse_common.knowledge import KnowledgeClient
 from greenhouse_common.log import setup_logging
 from greenhouse_common.messages import ACTUATORS, Plan, command_for
 from greenhouse_common.mqtt import connect, create_client, discard_invalid_messages
-from greenhouse_common.ordering import SequenceGuard
+from greenhouse_common.ordering import SequenceGuard, is_current
 
 log = setup_logging("executor")
 settings = load_settings()
@@ -46,16 +46,25 @@ class Executor:
     def get_actuators(self):
         return self.knowledge.get_actuators()
 
-    def update_actuators(self, changes):
-        return self.knowledge.update_actuators(changes)
-
     def execute(self, payload):
         plan = payload.get("plan", {})
         if not plan:
             return
 
-        current = self.get_actuators()
-        changes = {}
+        report = self.get_actuators()
+        if not is_current(report, payload["run_id"], payload["seq"]):
+            log.warning(
+                "Skipped plan for run %s, seq %s: no actuator state of that tick "
+                "yet (have %s)",
+                payload["run_id"],
+                payload["seq"],
+                report and (report["run_id"], report["seq"]),
+            )
+            return
+
+        # Knowledge is not updated here: the simulator reports what the
+        # actuators really did on the next tick (ADR-0009).
+        current = report["actuators"]
 
         for actuator, desired in plan.items():
             if actuator not in ACTUATORS:
@@ -66,13 +75,7 @@ class Executor:
 
             cmd = command_for(actuator, desired)
             self.client.publish(topics.actuator_commands, cmd)
-            changes[actuator] = desired
             log.info("Executed: %s", cmd)
-
-        if not changes:
-            return
-
-        self.update_actuators(changes)
 
     def start(self):
         self.client.on_connect = self.on_connect

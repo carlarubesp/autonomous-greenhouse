@@ -26,7 +26,9 @@ ALL_OFF = dict.fromkeys(
 
 class FakeKnowledge:
     def __init__(self, run_id: str = "run-1", seq: int = 1, **actuators: bool):
-        self.report: dict[str, Any] | None = actuator_report(run_id, seq, **actuators)
+        self.report: dict[str, Any] | None = actuator_report(
+            run_id=run_id, seq=seq, **actuators
+        )
         self.writes: list[Any] = []
 
     def get_actuators(self) -> dict[str, Any] | None:

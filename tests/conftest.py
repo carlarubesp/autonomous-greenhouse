@@ -126,7 +126,7 @@ ALL_OFF: dict[str, bool] = dict.fromkeys(
 
 
 def actuator_report(
-    run_id: str = "run-1", seq: int = 1, **actuators: bool
+    *, run_id: str = "run-1", seq: int = 1, **actuators: bool
 ) -> dict[str, Any]:
     """The actuator state of tick ``seq``: everything off but ``actuators``."""
     return {

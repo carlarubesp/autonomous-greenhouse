@@ -90,8 +90,3 @@ class KnowledgeClient:
             self._url("/actuators"), json=report, timeout=self._timeout
         )
         response.raise_for_status()
-
-    def update_actuators(self, changes: dict[str, bool]) -> dict[str, bool]:
-        """Update the given actuators and return the full new state."""
-        state: dict[str, bool] = self._post("/actuators", changes).json()
-        return state
