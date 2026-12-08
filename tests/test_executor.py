@@ -5,7 +5,7 @@ import json
 from typing import Any
 
 import pytest
-from conftest import FakeMessage, FakeMqttClient, load_service_module
+from conftest import FakeMessage, FakeMqttClient, actuator_report, load_service_module
 
 executor_module = load_service_module("executor", "executor")
 
@@ -25,17 +25,15 @@ ALL_OFF = dict.fromkeys(
 
 
 class FakeKnowledge:
-    def __init__(self, **actuators: bool) -> None:
-        self.state = {**ALL_OFF, **actuators}
-        self.updates: list[dict[str, bool]] = []
+    def __init__(self, run_id: str = "run-1", seq: int = 1, **actuators: bool):
+        self.report: dict[str, Any] | None = actuator_report(run_id, seq, **actuators)
+        self.writes: list[Any] = []
 
-    def get_actuators(self) -> dict[str, bool]:
-        return dict(self.state)
+    def get_actuators(self) -> dict[str, Any] | None:
+        return self.report
 
-    def update_actuators(self, changes: dict[str, bool]) -> dict[str, bool]:
-        self.updates.append(changes)
-        self.state.update(changes)
-        return dict(self.state)
+    def set_actuators(self, report: dict[str, Any]) -> None:
+        self.writes.append(report)
 
 
 @pytest.fixture
@@ -70,7 +68,6 @@ def test_a_plan_equal_to_the_current_state_sends_nothing(executor: Any) -> None:
     send_plan(executor)
 
     assert commands(executor) == []
-    assert executor.knowledge.updates == []
 
 
 def test_only_the_actuators_that_change_get_a_command(executor: Any) -> None:
@@ -98,11 +95,33 @@ def test_turning_off_sends_the_off_command(executor: Any) -> None:
     assert commands(executor) == ["WATER_PUMP_OFF"]
 
 
-def test_the_executor_writes_the_commanded_state_to_knowledge(
-    executor: Any,
-) -> None:
-    # Known limitation (v0.1.0): Knowledge records what was commanded, not
-    # what the actuators actually did, so a lost command leaves it wrong.
+def test_the_executor_does_not_write_the_actuator_state(executor: Any) -> None:
+    # Until ADR-0009 the executor wrote what it commanded to Knowledge, so a
+    # lost command left it wrong. Now only the reported state is stored.
     send_plan(executor, heater=True)
 
-    assert executor.knowledge.updates == [{"heater": True}]
+    assert executor.knowledge.writes == []
+
+
+@pytest.mark.parametrize(
+    "knowledge",
+    [FakeKnowledge(seq=0), FakeKnowledge(run_id="run-0", seq=99)],
+    ids=["older tick", "another run"],
+)
+def test_a_stale_state_skips_the_plan(
+    executor: Any, knowledge: FakeKnowledge, caplog: pytest.LogCaptureFixture
+) -> None:
+    executor.knowledge = knowledge
+
+    send_plan(executor, seq=1, heater=True)
+
+    assert commands(executor) == []
+    assert "Skipped plan" in caplog.text
+
+
+def test_no_state_yet_skips_the_plan(executor: Any) -> None:
+    executor.knowledge.report = None
+
+    send_plan(executor, heater=True)
+
+    assert commands(executor) == []

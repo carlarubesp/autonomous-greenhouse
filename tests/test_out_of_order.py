@@ -4,7 +4,13 @@ of order (ADR-0004), so a late message never undoes a newer decision."""
 import json
 from typing import Any
 
-from conftest import FakeMessage, FakeMqttClient, diagnosis, load_service_module
+from conftest import (
+    FakeMessage,
+    FakeMqttClient,
+    actuator_report,
+    diagnosis,
+    load_service_module,
+)
 
 ALL_OFF = dict.fromkeys(
     (
@@ -24,7 +30,8 @@ ALL_OFF = dict.fromkeys(
 def make_planner() -> Any:
     planner = load_service_module("planner", "planner").Planner()
     planner.client = FakeMqttClient()
-    planner.get_actuators = lambda: dict(ALL_OFF)
+    # A state newer than any diagnosis sent here, so none is skipped as stale.
+    planner.get_actuators = lambda: actuator_report(seq=1000)
     return planner
 
 
@@ -51,6 +58,7 @@ def test_the_planner_follows_a_restarted_simulator() -> None:
     planner = make_planner()
 
     send_diagnosis(planner, run_id="run-1", seq=900)
+    planner.get_actuators = lambda: actuator_report(run_id="run-2", seq=0)
     send_diagnosis(planner, run_id="run-2", seq=0)
 
     assert planned_seqs(planner) == [("run-1", 900), ("run-2", 0)]
@@ -59,8 +67,7 @@ def test_the_planner_follows_a_restarted_simulator() -> None:
 def make_executor() -> Any:
     executor = load_service_module("executor", "executor").Executor()
     executor.client = FakeMqttClient()
-    executor.get_actuators = lambda: dict(ALL_OFF)
-    executor.update_actuators = lambda changes: None
+    executor.get_actuators = lambda: actuator_report(seq=1000)
     return executor
 
 
