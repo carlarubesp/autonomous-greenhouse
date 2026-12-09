@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The planner and the executor act only on the actuator state of their tick
   or a later one of the same run; otherwise they skip the tick with a
   warning.
+- Actuator commands are sent and received with MQTT QoS 1 (at least once).
 
 ### Fixed
 
@@ -64,6 +65,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   commands and the physics formulas.
 - Characterization tests for the executor.
 - ADR-0009: the managed resource is the source of truth for actuator state.
+- The executor checks every command against the actuator state the simulator
+  reports. If the change does not show within two ticks, it sends the command
+  again, up to twice, and then logs an error (`Actuator heater did not switch
+  ON after 2 retries`). A new plan does not repeat a command that is still
+  waiting for confirmation.
 
 ## [0.2.0] - 2026-12-04
 

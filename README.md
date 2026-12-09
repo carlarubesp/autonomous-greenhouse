@@ -17,8 +17,9 @@ The system simulates a greenhouse environment:
 3. The **Planner** decides which actuators to turn on or off, applying
    hysteresis to avoid thrashing and a priority hierarchy to resolve
    conflicts between metrics.
-4. The **Executor** applies the plan to the actuators via MQTT. The
-   simulator reports what the actuators really did on the next tick.
+4. The **Executor** applies the plan to the actuators via MQTT and checks
+   each command against the state the simulator reports on the next ticks,
+   sending it again (up to twice) if it did not take effect.
 5. The **Knowledge** base holds the shared state: sensor readings,
    actuator state, metric thresholds and aggregated logs.
 
