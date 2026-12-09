@@ -54,12 +54,14 @@ class FakeMqttClient:
     def __init__(self) -> None:
         self.published: list[tuple[str, Any]] = []
         self.retained: list[str] = []
+        self.qos: list[int] = []
         self.subscriptions: list[Any] = []
 
     def publish(
         self, topic: str, payload: Any = None, qos: int = 0, retain: bool = False
     ) -> None:
         self.published.append((topic, payload))
+        self.qos.append(qos)
         if retain:
             self.retained.append(topic)
 
