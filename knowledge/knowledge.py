@@ -1,8 +1,8 @@
 import uvicorn
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 
 from greenhouse_common.config import load_settings, load_thresholds
-from greenhouse_common.messages import ActuatorState, ActuatorUpdate, Reading
+from greenhouse_common.messages import ActuatorReport, Reading
 
 settings = load_settings()
 
@@ -11,7 +11,8 @@ app = FastAPI(title="Knowledge")
 thresholds = load_thresholds()
 
 short_term_memory: list[Reading] = []
-actuators_state = ActuatorState().model_dump()
+# Latest actuator state reported by the managed resource (ADR-0009).
+actuator_report: ActuatorReport | None = None
 
 
 @app.get("/thresholds")
@@ -32,16 +33,17 @@ def get_short_term_memory():
     return short_term_memory
 
 
-@app.post("/actuators")
-def update_actuators(update: ActuatorUpdate):
-    changes = update.model_dump(exclude_none=True)
-    actuators_state.update(changes)
-    return actuators_state
+@app.put("/actuators")
+def set_actuators(report: ActuatorReport) -> None:
+    global actuator_report
+    actuator_report = report
 
 
 @app.get("/actuators")
-def get_actuators():
-    return actuators_state
+def get_actuators() -> ActuatorReport:
+    if actuator_report is None:
+        raise HTTPException(status_code=404, detail="No actuator state yet")
+    return actuator_report
 
 
 @app.post("/short-term/reset")

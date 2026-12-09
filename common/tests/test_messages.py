@@ -7,8 +7,8 @@ from pydantic import ValidationError
 from greenhouse_common.messages import (
     ACTUATORS,
     ActuatorCommand,
+    ActuatorReport,
     ActuatorState,
-    ActuatorUpdate,
     Diagnosis,
     Plan,
     Reading,
@@ -90,10 +90,23 @@ class TestActuators:
     def test_state_defaults_to_everything_off(self) -> None:
         assert ActuatorState().model_dump() == ALL_OFF
 
-    def test_update_keeps_only_the_given_actuators(self) -> None:
-        update = ActuatorUpdate.model_validate({"fan": True})
 
-        assert update.model_dump(exclude_none=True) == {"fan": True}
+class TestActuatorReport:
+    def test_carries_the_stamp_and_every_actuator(self) -> None:
+        report = ActuatorReport.model_validate(
+            {**STAMP, "actuators": {**ALL_OFF, "heater": True}}
+        )
+
+        assert (report.run_id, report.seq) == ("run-1", 42)
+        assert report.actuators.heater is True
+
+    @pytest.mark.parametrize("field", ["run_id", "seq", "ts", "actuators"])
+    def test_every_field_is_required(self, field: str) -> None:
+        data = {**STAMP, "actuators": ALL_OFF}
+        del data[field]
+
+        with pytest.raises(ValidationError):
+            ActuatorReport.model_validate(data)
 
 
 class TestDiagnosis:

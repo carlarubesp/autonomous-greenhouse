@@ -19,7 +19,13 @@ SERVICES = [
         "monitor",
         "monitor",
         "Monitor",
-        [[("greenhouse/sensors/status", 0), ("greenhouse/reset", 0)]],
+        [
+            [
+                ("greenhouse/sensors/status", 0),
+                ("greenhouse/actuators/state", 0),
+                ("greenhouse/reset", 0),
+            ]
+        ],
     ),
     (
         "analyzer",

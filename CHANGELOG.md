@@ -11,6 +11,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Breaking (MQTT messages):** `run_id`, `seq` and `ts` are required in
   readings, diagnoses and plans.
+- **Breaking (Knowledge API):** the actuator state comes from the simulator,
+  not from the executor (ADR-0009). The simulator publishes it every tick on
+  `greenhouse/actuators/state` (retained, before the reading, with the
+  reading's `run_id` and `seq`); the monitor stores it with
+  `PUT /actuators`, which replaces it whole; `GET /actuators` returns that
+  report, or 404 before the first one. `POST /actuators` is removed. New
+  topic `actuator_state` in `greenhouse.conf`.
+- The planner and the executor act only on the actuator state of their tick
+  or a later one of the same run; otherwise they skip the tick with a
+  warning.
 
 ### Fixed
 
@@ -35,6 +45,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   documented; it ran from 1 to 1440 and reported day at minute 720. Each
   minute is now simulated with its own day or night profile. The analyzer
   also computes the twenty-minute average at minute 0 (midnight).
+- Knowledge could believe an actuator was on when it was off (or the other
+  way round) after a lost command or a simulator restart, and the executor
+  then never sent the command that would fix it. Knowledge now holds the
+  state the simulator reports.
 
 ### Added
 
@@ -48,6 +62,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   previous run are discarded.
 - Characterization tests for the simulator: clock, readings, actuator
   commands and the physics formulas.
+- Characterization tests for the executor.
+- ADR-0009: the managed resource is the source of truth for actuator state.
 
 ## [0.2.0] - 2026-12-04
 

@@ -5,7 +5,7 @@ import json
 from typing import Any
 
 import pytest
-from conftest import FakeMqttClient, diagnosis, load_service_module
+from conftest import FakeMqttClient, actuator_report, diagnosis, load_service_module
 
 planner_module = load_service_module("planner", "planner")
 
@@ -28,7 +28,7 @@ DAY_TEMPERATURE = {"ideal": 22.0, "secure": [18.0, 26.0]}
 def planner() -> Any:
     instance = planner_module.Planner()
     instance.client = FakeMqttClient()
-    instance.get_actuators = lambda: dict(ALL_OFF)
+    instance.get_actuators = lambda: actuator_report()
     return instance
 
 
@@ -37,7 +37,7 @@ def plan_for(
 ) -> Any:
     """Build a plan for one reading and return the published payload."""
     if actuators is not None:
-        planner.get_actuators = lambda: dict(actuators)
+        planner.get_actuators = lambda: {**actuator_report(), "actuators": actuators}
     planner.build_plan(diagnosis(clock=5, **values))
     topic, payload = planner.client.published[-1]
     assert topic == "greenhouse/planner/plan"
@@ -180,9 +180,40 @@ class TestBuildPlan:
     def test_the_plan_carries_the_run_and_seq_of_its_reading(
         self, planner: Any
     ) -> None:
+        planner.get_actuators = lambda: actuator_report(run_id="run-7", seq=41)
         planner.build_plan(diagnosis(run_id="run-7", seq=41))
 
         _, payload = planner.client.published[-1]
         plan = json.loads(payload)
         assert (plan["run_id"], plan["seq"]) == ("run-7", 41)
         assert plan["ts"].endswith("Z")
+
+
+class TestActuatorStateOfTheTick:
+    """The planner decides only on the actuator state of the diagnosis's tick
+    or a later one (ADR-0009); otherwise it skips the tick."""
+
+    @pytest.mark.parametrize(
+        "state",
+        [
+            actuator_report(run_id="run-1", seq=0),
+            actuator_report(run_id="run-0", seq=99),
+        ],
+        ids=["older tick", "another run"],
+    )
+    def test_a_stale_state_skips_the_plan(
+        self, planner: Any, state: dict[str, Any], caplog: pytest.LogCaptureFixture
+    ) -> None:
+        planner.get_actuators = lambda: state
+
+        planner.build_plan(diagnosis(run_id="run-1", seq=1))
+
+        assert planner.client.published == []
+        assert "Skipped plan" in caplog.text
+
+    def test_a_later_state_is_used(self, planner: Any) -> None:
+        planner.get_actuators = lambda: actuator_report(seq=2, fan=True)
+
+        payload = plan_for(planner, temperature=24.0)
+
+        assert payload["plan"]["fan"] is True

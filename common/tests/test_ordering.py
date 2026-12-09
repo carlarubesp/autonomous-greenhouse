@@ -1,6 +1,6 @@
 """Consumers act only on messages newer than the last one they accepted."""
 
-from greenhouse_common.ordering import SequenceGuard
+from greenhouse_common.ordering import SequenceGuard, is_current
 
 
 def test_the_first_message_is_accepted() -> None:
@@ -39,3 +39,23 @@ def test_a_late_message_from_a_previous_run_is_discarded() -> None:
 
     assert not guard.accept("run-1", 501)
     assert guard.accept("run-2", 1)
+
+
+STATE = {"run_id": "run-1", "seq": 5}
+
+
+def test_a_state_of_the_same_tick_or_later_is_current() -> None:
+    assert is_current(STATE, "run-1", 5)
+    assert is_current(STATE, "run-1", 4)
+
+
+def test_an_older_state_is_not_current() -> None:
+    assert not is_current(STATE, "run-1", 6)
+
+
+def test_a_state_of_another_run_is_not_current() -> None:
+    assert not is_current(STATE, "run-2", 0)
+
+
+def test_no_state_is_not_current() -> None:
+    assert not is_current(None, "run-1", 0)

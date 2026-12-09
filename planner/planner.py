@@ -3,7 +3,7 @@ from greenhouse_common.knowledge import KnowledgeClient
 from greenhouse_common.log import setup_logging
 from greenhouse_common.messages import ActuatorState, Diagnosis, Plan, utc_now
 from greenhouse_common.mqtt import connect, create_client, discard_invalid_messages
-from greenhouse_common.ordering import SequenceGuard
+from greenhouse_common.ordering import SequenceGuard, is_current
 
 log = setup_logging("planner")
 settings = load_settings()
@@ -83,12 +83,18 @@ class Planner:
         reading = diagnosis["reading"]
         is_day = reading["is_day"]
 
-        current = self.get_actuators()
-        if current is None:
-            log.error("Could not read actuator state, skipping plan.")
+        report = self.get_actuators()
+        if not is_current(report, diagnosis["run_id"], diagnosis["seq"]):
+            log.warning(
+                "Skipped plan for run %s, seq %s: no actuator state of that tick "
+                "yet (have %s)",
+                diagnosis["run_id"],
+                diagnosis["seq"],
+                report and (report["run_id"], report["seq"]),
+            )
             return
 
-        plan = dict(current)
+        plan = dict(report["actuators"])
         claimed = set()
         reasons = []
 

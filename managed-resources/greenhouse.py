@@ -5,7 +5,13 @@ import uuid
 from calculate_metrics import CalculateMetrics
 from greenhouse_common.config import load_settings
 from greenhouse_common.log import setup_logging
-from greenhouse_common.messages import ActuatorCommand, Reading, utc_now
+from greenhouse_common.messages import (
+    ACTUATORS,
+    ActuatorCommand,
+    ActuatorReport,
+    Reading,
+    utc_now,
+)
 from greenhouse_common.mqtt import connect, create_client, discard_invalid_messages
 
 log = setup_logging("simulator")
@@ -112,6 +118,28 @@ class Greenhouse:
             "conductivity": round(self.conductivity, 2),
         }
 
+    def report_actuators(self):
+        """The real state of the actuators during this tick (ADR-0009)."""
+        return {
+            "run_id": self.run_id,
+            "seq": self.seq,
+            "ts": utc_now(),
+            "actuators": {name: getattr(self, name) for name in ACTUATORS},
+        }
+
+    def tick(self, client):
+        """Simulate one minute and publish what happened in it.
+
+        The actuator state goes first and retained, so the planner and the
+        executor find it in Knowledge by the time the reading is analysed,
+        and a service that (re)connects gets the latest one at once.
+        """
+        self.next()
+        report = ActuatorReport.model_validate(self.report_actuators())
+        client.publish(topics.actuator_state, report.model_dump_json(), retain=True)
+        reading = Reading.model_validate(self.read_sensors())
+        client.publish(topics.sensors_status, reading.model_dump_json())
+
     def apply_action(self, action):
         if action == ActuatorCommand.HEATER_ON:
             self.heater = True
@@ -166,10 +194,7 @@ class Greenhouse:
         client.loop_start()
 
         while True:
-            self.next()
-            latest_data = self.read_sensors()
-            reading = Reading.model_validate(latest_data)
-            client.publish(topics.sensors_status, reading.model_dump_json())
+            self.tick(client)
             time.sleep(0.5)
 
 

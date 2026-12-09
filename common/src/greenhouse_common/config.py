@@ -23,6 +23,7 @@ class Topics:
 
     sensors_status: str
     actuator_commands: str
+    actuator_state: str
     monitor_command: str
     analyzer_command: str
     planner_plan: str
@@ -67,6 +68,7 @@ def load_settings(
         topics=Topics(
             sensors_status=topics["sensors_status"],
             actuator_commands=topics["actuator_commands"],
+            actuator_state=topics["actuator_state"],
             monitor_command=topics["monitor_command"],
             analyzer_command=topics["analyzer_command"],
             planner_plan=topics["planner_plan"],

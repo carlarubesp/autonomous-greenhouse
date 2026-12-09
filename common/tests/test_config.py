@@ -16,6 +16,7 @@ port = 5000
 [topics]
 sensors_status = greenhouse/sensors/status
 actuator_commands = greenhouse/actuators/commands
+actuator_state = greenhouse/actuators/state
 monitor_command = greenhouse/monitor/command
 analyzer_command = greenhouse/analyzer/command
 planner_plan = greenhouse/planner/plan
@@ -38,6 +39,7 @@ def test_reads_values_from_file(config_file: Path) -> None:
     assert settings.knowledge_url == "http://127.0.0.1:5000"
     assert settings.topics.sensors_status == "greenhouse/sensors/status"
     assert settings.topics.reset == "greenhouse/reset"
+    assert settings.topics.actuator_state == "greenhouse/actuators/state"
 
 
 def test_environment_overrides_addresses(config_file: Path) -> None:

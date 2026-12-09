@@ -8,9 +8,9 @@ from datetime import UTC, datetime
 from typing import Any
 
 import pytest
-from conftest import load_service_module
+from conftest import FakeMqttClient, load_service_module
 
-from greenhouse_common.messages import ActuatorCommand, Reading
+from greenhouse_common.messages import ActuatorCommand, ActuatorReport, Reading
 
 greenhouse_module = load_service_module("managed-resources", "greenhouse")
 metrics = load_service_module("managed-resources", "calculate_metrics")
@@ -214,3 +214,39 @@ class TestPhysics:
             )
 
         assert temperature == pytest.approx(35 - 0.3 / 0.07, abs=0.01)
+
+
+class TestActuatorReport:
+    """Every tick the simulator reports the real state of its actuators,
+    stamped like the reading of that tick (ADR-0009)."""
+
+    def test_the_report_has_the_stamp_of_the_reading(self, greenhouse: Any) -> None:
+        greenhouse.next()
+
+        report = greenhouse.report_actuators()
+        reading = greenhouse.read_sensors()
+
+        assert (report["run_id"], report["seq"]) == (reading["run_id"], reading["seq"])
+
+    def test_the_report_shows_the_actuators_as_they_are(self, greenhouse: Any) -> None:
+        greenhouse.apply_action(ActuatorCommand.HEATER_ON)
+        greenhouse.next()
+
+        actuators = greenhouse.report_actuators()["actuators"]
+
+        assert actuators["heater"] is True
+        assert actuators["fan"] is False
+
+    def test_each_tick_publishes_the_state_retained_and_then_the_reading(
+        self, greenhouse: Any
+    ) -> None:
+        client = FakeMqttClient()
+
+        greenhouse.tick(client)
+
+        topics = [topic for topic, _ in client.published]
+        assert topics == ["greenhouse/actuators/state", "greenhouse/sensors/status"]
+        assert client.retained == ["greenhouse/actuators/state"]
+        report = ActuatorReport.model_validate_json(client.published[0][1])
+        reading = Reading.model_validate_json(client.published[1][1])
+        assert report.seq == reading.seq == 0

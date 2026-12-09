@@ -1,4 +1,7 @@
-"""Discard messages that arrive out of order (ADR-0004)."""
+"""Act only on messages in order (ADR-0004) and on current state (ADR-0009)."""
+
+from collections.abc import Mapping
+from typing import Any
 
 
 class SequenceGuard:
@@ -27,3 +30,12 @@ class SequenceGuard:
             return False
         self._seq = seq
         return True
+
+
+def is_current(report: Mapping[str, Any] | None, run_id: str, seq: int) -> bool:
+    """Whether an actuator report can be used to act on tick ``seq``.
+
+    It must be of the same run and of that tick or a later one (ADR-0009):
+    deciding on an older state could undo or repeat what was already done.
+    """
+    return report is not None and report["run_id"] == run_id and report["seq"] >= seq

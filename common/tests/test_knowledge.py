@@ -20,7 +20,7 @@ class FakeResponse:
 
     def raise_for_status(self) -> None:
         if self.status_code >= 400:
-            raise requests.HTTPError(f"{self.status_code} error")
+            raise requests.HTTPError(f"{self.status_code} error", response=self)  # type: ignore[arg-type]
 
 
 class FakeSession:
@@ -42,6 +42,11 @@ class FakeSession:
         self.timeouts.append(timeout)
         return FakeResponse(self.body, self.status)
 
+    def put(self, url: str, json: Any = None, timeout: Any = None) -> FakeResponse:
+        self.calls.append(("PUT", url, json))
+        self.timeouts.append(timeout)
+        return FakeResponse(self.body, self.status)
+
 
 def make_client(
     body: Any = None, status: int = 200
@@ -55,7 +60,10 @@ def call_every_endpoint(client: KnowledgeClient) -> None:
     client.get_short_term()
     client.reset_short_term()
     client.get_actuators()
-    client.update_actuators({"fan": True})
+    client.set_actuators(REPORT)
+
+
+REPORT = {"run_id": "run-1", "seq": 3, "ts": "2026-12-08T10:00:00Z", "actuators": {}}
 
 
 def test_add_reading_posts_to_sensors() -> None:
@@ -81,16 +89,25 @@ def test_reset_short_term() -> None:
     assert session.calls == [("POST", "http://knowledge:5000/short-term/reset", None)]
 
 
-def test_actuators_round_trip() -> None:
-    client, session = make_client({"fan": True})
+def test_get_actuators_returns_the_latest_report() -> None:
+    client, session = make_client(REPORT)
 
-    assert client.get_actuators() == {"fan": True}
-    assert client.update_actuators({"fan": True}) == {"fan": True}
-    assert session.calls[1] == (
-        "POST",
-        "http://knowledge:5000/actuators",
-        {"fan": True},
-    )
+    assert client.get_actuators() == REPORT
+    assert session.calls == [("GET", "http://knowledge:5000/actuators", None)]
+
+
+def test_get_actuators_is_none_before_the_first_report() -> None:
+    client, _ = make_client({"detail": "No actuator state yet"}, status=404)
+
+    assert client.get_actuators() is None
+
+
+def test_set_actuators_puts_the_whole_report() -> None:
+    client, session = make_client()
+
+    client.set_actuators(REPORT)
+
+    assert session.calls == [("PUT", "http://knowledge:5000/actuators", REPORT)]
 
 
 def test_every_request_has_a_timeout() -> None:

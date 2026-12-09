@@ -9,16 +9,16 @@ actuators to keep the plants alive.
 ## Overview
 
 The system simulates a greenhouse environment:
-1. The **Monitor** reads sensor data from the simulator and forwards it
-   to the knowledge base.
+1. The **Monitor** reads sensor data and the real actuator state from the
+   simulator and forwards them to the knowledge base.
 2. The **Analyzer** evaluates the current state every minute. If any
    metric reaches an alarm threshold, it acts immediately. Otherwise,
    it performs a full evaluation every 20 simulated minutes.
 3. The **Planner** decides which actuators to turn on or off, applying
    hysteresis to avoid thrashing and a priority hierarchy to resolve
    conflicts between metrics.
-4. The **Executor** applies the plan to the actuators via MQTT and
-   updates the shared actuator state in the knowledge base.
+4. The **Executor** applies the plan to the actuators via MQTT. The
+   simulator reports what the actuators really did on the next tick.
 5. The **Knowledge** base holds the shared state: sensor readings,
    actuator state, metric thresholds and aggregated logs.
 
@@ -128,10 +128,10 @@ GREENHOUSE_TAG=edge make up-ghcr    # current main
 | Component | Role | Communication |
 |---|---|---|
 | `managed-resources/` | Simulates sensors and actuators | MQTT (publish), MQTT (subscribe) |
-| `monitor/` | Ingests sensor data into the knowledge base | MQTT (subscribe), HTTP (POST) |
+| `monitor/` | Ingests sensor data and actuator state into the knowledge base | MQTT (subscribe), HTTP (POST/PUT) |
 | `analyzer/` | Detects alarms, symptoms and trends | MQTT (subscribe/publish), HTTP (GET) |
 | `planner/` | Builds actuator plans with hysteresis and priority | MQTT (subscribe/publish), HTTP (GET) |
-| `executor/` | Applies plans to actuators via MQTT | MQTT (subscribe/publish), HTTP (POST/GET) |
+| `executor/` | Applies plans to actuators via MQTT | MQTT (subscribe/publish), HTTP (GET) |
 | `knowledge/` | FastAPI service holding memory and state | HTTP (REST) |
 
 ## Project structure

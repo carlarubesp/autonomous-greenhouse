@@ -1,14 +1,18 @@
 from greenhouse_common.config import load_settings
 from greenhouse_common.knowledge import KnowledgeClient
 from greenhouse_common.log import setup_logging
-from greenhouse_common.messages import Reading
+from greenhouse_common.messages import ActuatorReport, Reading
 from greenhouse_common.mqtt import connect, create_client, discard_invalid_messages
 
 log = setup_logging("monitor")
 settings = load_settings()
 topics = settings.topics
 
-MQTT_TOPICS = [(topics.sensors_status, 0), (topics.reset, 0)]
+MQTT_TOPICS = [
+    (topics.sensors_status, 0),
+    (topics.actuator_state, 0),
+    (topics.reset, 0),
+]
 
 
 class Monitor:
@@ -33,6 +37,10 @@ class Monitor:
             self.insert_sensors_info(msg)
             log.debug("Sensors info inserted")
             self.command_analyzer()
+
+        elif message.topic == topics.actuator_state:
+            report = ActuatorReport.model_validate_json(message.payload)
+            self.knowledge.set_actuators(report.model_dump())
 
         elif message.topic == topics.reset:
             self.reset_knowledge()

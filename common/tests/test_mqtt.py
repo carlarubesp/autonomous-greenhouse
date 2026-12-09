@@ -18,6 +18,7 @@ def make_settings(port: int) -> Settings:
     topics = Topics(
         sensors_status="s",
         actuator_commands="a",
+        actuator_state="as",
         monitor_command="m",
         analyzer_command="c",
         planner_plan="p",
