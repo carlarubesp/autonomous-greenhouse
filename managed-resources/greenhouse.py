@@ -61,7 +61,8 @@ class Greenhouse:
             return
         log.info("Connected to broker.")
         # Subscribe here so a reconnect restores the subscription.
-        client.subscribe(topics.actuator_commands)
+        # QoS 1: the broker delivers each command at least once.
+        client.subscribe([(topics.actuator_commands, 1)])
 
     def on_disconnect(
         self, client, userdata, disconnect_flags, reason_code, properties

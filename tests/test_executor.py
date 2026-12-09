@@ -2,6 +2,7 @@
 (v0.1.0 behaviour), so later changes can show what they change."""
 
 import json
+import logging
 from typing import Any
 
 import pytest
@@ -152,6 +153,7 @@ def test_commands_are_sent_with_qos_1(executor: Any) -> None:
 def test_a_command_seen_in_the_next_state_is_confirmed(
     executor: Any, caplog: pytest.LogCaptureFixture
 ) -> None:
+    caplog.set_level(logging.INFO, logger="executor")
     send_plan(executor, seq=1, heater=True)
     for seq in range(2, 8):
         send_state(executor, seq, heater=True)
