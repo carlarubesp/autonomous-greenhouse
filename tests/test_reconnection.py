@@ -43,13 +43,19 @@ SERVICES = [
         "executor",
         "executor",
         "Executor",
-        [[("greenhouse/planner/plan", 0), ("greenhouse/reset", 0)]],
+        [
+            [
+                ("greenhouse/planner/plan", 0),
+                ("greenhouse/actuators/state", 0),
+                ("greenhouse/reset", 0),
+            ]
+        ],
     ),
     (
         "managed-resources",
         "greenhouse",
         "Greenhouse",
-        ["greenhouse/actuators/commands"],
+        [[("greenhouse/actuators/commands", 1)]],
     ),
 ]
 

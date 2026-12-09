@@ -2,6 +2,7 @@
 (v0.1.0 behaviour), so later changes can show what they change."""
 
 import json
+import logging
 from typing import Any
 
 import pytest
@@ -127,3 +128,98 @@ def test_no_state_yet_skips_the_plan(executor: Any) -> None:
     send_plan(executor, heater=True)
 
     assert commands(executor) == []
+
+
+# --- Confirmation of commands (QoS 1 and the reported state) --------------
+
+
+def send_state(
+    executor: Any, seq: int, run_id: str = "run-1", **actuators: bool
+) -> None:
+    report = actuator_report(run_id=run_id, seq=seq, **actuators)
+    executor.on_message(
+        None,
+        None,
+        FakeMessage("greenhouse/actuators/state", json.dumps(report).encode()),
+    )
+
+
+def test_commands_are_sent_with_qos_1(executor: Any) -> None:
+    send_plan(executor, heater=True, fan=True)
+
+    assert executor.client.qos == [1, 1]
+
+
+def test_a_command_seen_in_the_next_state_is_confirmed(
+    executor: Any, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO, logger="executor")
+    send_plan(executor, seq=1, heater=True)
+    for seq in range(2, 8):
+        send_state(executor, seq, heater=True)
+
+    assert commands(executor) == ["HEATER_ON"]
+    assert "Confirmed: heater ON" in caplog.text
+
+
+def test_a_command_not_seen_after_two_ticks_is_sent_again(executor: Any) -> None:
+    send_plan(executor, seq=1, heater=True)
+
+    send_state(executor, 2)  # one tick: still within the wait
+    assert commands(executor) == ["HEATER_ON"]
+
+    send_state(executor, 3)  # two ticks without the change
+    assert commands(executor) == ["HEATER_ON", "HEATER_ON"]
+
+
+def test_after_two_retries_the_executor_alerts_and_stops(
+    executor: Any, caplog: pytest.LogCaptureFixture
+) -> None:
+    send_plan(executor, seq=1, heater=True)
+    for seq in range(2, 12):
+        send_state(executor, seq)
+
+    assert commands(executor) == ["HEATER_ON"] * 3
+    errors = [r.getMessage() for r in caplog.records if r.levelname == "ERROR"]
+    assert errors == ["Actuator heater did not switch ON after 2 retries"]
+
+
+def test_a_retry_that_works_is_confirmed(executor: Any) -> None:
+    send_plan(executor, seq=1, heater=True)
+    send_state(executor, 2)
+    send_state(executor, 3)  # retry
+    for seq in range(4, 10):
+        send_state(executor, seq, heater=True)
+
+    assert commands(executor) == ["HEATER_ON", "HEATER_ON"]
+
+
+def test_a_new_plan_does_not_repeat_a_command_waiting_for_confirmation(
+    executor: Any,
+) -> None:
+    send_plan(executor, seq=1, heater=True)
+    executor.knowledge.report = actuator_report(seq=2)  # not applied yet
+    send_plan(executor, seq=2, heater=True)
+
+    assert commands(executor) == ["HEATER_ON"]
+
+
+def test_a_plan_that_no_longer_wants_the_change_cancels_the_wait(
+    executor: Any,
+) -> None:
+    send_plan(executor, seq=1, heater=True)
+    executor.knowledge.report = actuator_report(seq=2)
+    send_plan(executor, seq=2, heater=False)
+    for seq in range(3, 10):
+        send_state(executor, seq)
+
+    assert commands(executor) == ["HEATER_ON"]
+
+
+def test_a_restarted_simulator_cancels_the_wait(executor: Any) -> None:
+    # The planner decides again for the new run; old commands are not chased.
+    send_plan(executor, seq=1, heater=True)
+    for seq in range(0, 8):
+        send_state(executor, seq, run_id="run-2")
+
+    assert commands(executor) == ["HEATER_ON"]
