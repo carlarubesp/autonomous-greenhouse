@@ -45,20 +45,38 @@ def test_health_answers_ok() -> None:
     assert knowledge.health() == {"status": "ok"}
 
 
-def test_health_checks_are_left_out_of_the_access_log() -> None:
+def test_health_is_served_on_get_health() -> None:
+    # The Docker healthcheck calls this exact path; renaming it would leave
+    # Knowledge unhealthy and every other service waiting.
+    assert any(
+        route.path == "/health" and "GET" in route.methods
+        for route in knowledge.app.routes
+    )
+
+
+def access_record(path: str, status: int = 200) -> logging.LogRecord:
+    """An access-log record shaped like uvicorn's."""
+    return logging.LogRecord(
+        "uvicorn.access",
+        logging.INFO,
+        "",
+        0,
+        '%s - "%s %s HTTP/%s" %d',
+        ("127.0.0.1:40000", "GET", path, "1.1", status),
+        None,
+    )
+
+
+def test_successful_health_checks_are_left_out_of_the_access_log() -> None:
     # Docker calls /health every few seconds; logging each call would bury
     # the useful lines.
-    def record(path: str) -> logging.LogRecord:
-        return logging.LogRecord(
-            "uvicorn.access",
-            logging.INFO,
-            "",
-            0,
-            '%s - "GET %s HTTP/1.1" 200',
-            ("127.0.0.1", path),
-            None,
-        )
+    assert not logging.getLogger("uvicorn.access").filter(access_record("/health"))
 
+
+def test_other_requests_and_failed_health_checks_stay_in_the_access_log() -> None:
     access = logging.getLogger("uvicorn.access")
-    assert not access.filter(record("/health"))
-    assert access.filter(record("/short-term"))
+
+    assert access.filter(access_record("/short-term"))
+    assert access.filter(access_record("/healthcare"))
+    assert access.filter(access_record("/thresholds?from=/health"))
+    assert access.filter(access_record("/health", status=500))
