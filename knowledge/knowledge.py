@@ -1,3 +1,5 @@
+import logging
+
 import uvicorn
 from fastapi import FastAPI, HTTPException
 
@@ -8,11 +10,27 @@ settings = load_settings()
 
 app = FastAPI(title="Knowledge")
 
+
+class _SkipHealthChecks(logging.Filter):
+    """Keep Docker's periodic GET /health out of the access log."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        return "/health" not in record.getMessage()
+
+
+logging.getLogger("uvicorn.access").addFilter(_SkipHealthChecks())
+
 thresholds = load_thresholds()
 
 short_term_memory: list[Reading] = []
 # Latest actuator state reported by the managed resource (ADR-0009).
 actuator_report: ActuatorReport | None = None
+
+
+@app.get("/health")
+def health() -> dict[str, str]:
+    """Liveness check for Docker: the service is up and answering."""
+    return {"status": "ok"}
 
 
 @app.get("/thresholds")
