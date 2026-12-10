@@ -70,6 +70,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   again, up to twice, and then logs an error (`Actuator heater did not switch
   ON after 2 retries`). A new plan does not repeat a command that is still
   waiting for confirmation.
+- Healthchecks in `docker-compose.yml`: the broker is healthy once a client
+  can subscribe to it, and Knowledge once `GET /health` answers (new
+  endpoint; successful checks are left out of the access log). Services
+  start only when what they depend on is healthy (`depends_on` with
+  `condition: service_healthy`). Docker only reports an unhealthy service;
+  it does not restart it.
 
 ## [0.2.0] - 2026-12-04
 

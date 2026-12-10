@@ -5,6 +5,17 @@ services:
       - "1883:1883"
     volumes:
       - ./mosquitto.conf:/mosquitto/config/mosquitto.conf
+    healthcheck:
+      # Healthy once a client can connect and receive the broker's own
+      # $SYS messages.
+      test: ["CMD", "mosquitto_sub", "-t", "$$SYS/broker/uptime", "-C", "1", "-W", "3"]
+      # Every 2 s while starting, so dependents start soon; then every 30 s,
+      # so the check does not flood the logs.
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 2s
     networks:
       - greenhouse-net
 
@@ -22,8 +33,22 @@ services:
     environment:
       KNOWLEDGE_PORT: 5000
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=2)"
+      # Every 2 s while starting, so dependents start soon; then every 30 s,
+      # so the check does not flood the logs.
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 2s
     depends_on:
-      - mosquitto
+      mosquitto:
+        condition: service_healthy
     restart: on-failure
     networks:
       - greenhouse-net
@@ -44,8 +69,10 @@ services:
       KNOWLEDGE_PORT: 5000
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     depends_on:
-      - mosquitto
-      - knowledge
+      mosquitto:
+        condition: service_healthy
+      knowledge:
+        condition: service_healthy
     restart: on-failure
     networks:
       - greenhouse-net
@@ -66,8 +93,10 @@ services:
       KNOWLEDGE_PORT: 5000
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     depends_on:
-      - mosquitto
-      - knowledge
+      mosquitto:
+        condition: service_healthy
+      knowledge:
+        condition: service_healthy
     restart: on-failure
     networks:
       - greenhouse-net
@@ -88,8 +117,10 @@ services:
       KNOWLEDGE_PORT: 5000
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     depends_on:
-      - mosquitto
-      - knowledge
+      mosquitto:
+        condition: service_healthy
+      knowledge:
+        condition: service_healthy
     restart: on-failure
     networks:
       - greenhouse-net
@@ -110,8 +141,10 @@ services:
       KNOWLEDGE_PORT: 5000
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     depends_on:
-      - mosquitto
-      - knowledge
+      mosquitto:
+        condition: service_healthy
+      knowledge:
+        condition: service_healthy
     restart: on-failure
     networks:
       - greenhouse-net
@@ -130,7 +163,8 @@ services:
       MQTT_PORT: 1883
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     depends_on:
-      - mosquitto
+      mosquitto:
+        condition: service_healthy
     restart: on-failure
     networks:
       - greenhouse-net
