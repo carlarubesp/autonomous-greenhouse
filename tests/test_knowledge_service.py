@@ -37,3 +37,8 @@ def test_a_report_replaces_the_whole_state() -> None:
     )
 
     assert stored() == actuator_report(seq=2, heater=True)
+
+
+def test_health_answers_ok() -> None:
+    # Used by the Docker healthcheck: other services wait until it answers.
+    assert knowledge.health() == {"status": "ok"}
