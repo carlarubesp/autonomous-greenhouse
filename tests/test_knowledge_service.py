@@ -1,6 +1,7 @@
 """Knowledge keeps the latest actuator state reported by the managed resource
 (ADR-0009): it is replaced as a whole, never patched by the executor."""
 
+import logging
 from typing import Any
 
 import pytest
@@ -42,3 +43,22 @@ def test_a_report_replaces_the_whole_state() -> None:
 def test_health_answers_ok() -> None:
     # Used by the Docker healthcheck: other services wait until it answers.
     assert knowledge.health() == {"status": "ok"}
+
+
+def test_health_checks_are_left_out_of_the_access_log() -> None:
+    # Docker calls /health every few seconds; logging each call would bury
+    # the useful lines.
+    def record(path: str) -> logging.LogRecord:
+        return logging.LogRecord(
+            "uvicorn.access",
+            logging.INFO,
+            "",
+            0,
+            '%s - "GET %s HTTP/1.1" 200',
+            ("127.0.0.1", path),
+            None,
+        )
+
+    access = logging.getLogger("uvicorn.access")
+    assert not access.filter(record("/health"))
+    assert access.filter(record("/short-term"))
