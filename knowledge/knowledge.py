@@ -12,10 +12,18 @@ app = FastAPI(title="Knowledge")
 
 
 class _SkipHealthChecks(logging.Filter):
-    """Keep Docker's periodic GET /health out of the access log."""
+    """Keep Docker's periodic, successful GET /health out of the access log.
+
+    uvicorn logs (client, method, path, http_version, status); a failing
+    health check, or any other path, is still logged.
+    """
 
     def filter(self, record: logging.LogRecord) -> bool:
-        return "/health" not in record.getMessage()
+        args = record.args
+        if isinstance(args, tuple) and len(args) == 5:
+            path, status = args[2], args[4]
+            return not (path == "/health" and status == 200)
+        return True
 
 
 logging.getLogger("uvicorn.access").addFilter(_SkipHealthChecks())
