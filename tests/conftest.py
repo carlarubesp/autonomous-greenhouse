@@ -68,6 +68,25 @@ class FakeMqttClient:
     def subscribe(self, topic: Any) -> None:
         self.subscriptions.append(topic)
 
+    # Network loop and connection: recorded, nothing is sent.
+    disconnected = False
+    loop_running = False
+
+    def disconnect(self) -> None:
+        self.disconnected = True
+
+    def loop_forever(self, retry_first_connection: bool = False) -> None:
+        pass
+
+    def connect_async(self, host: str, port: int) -> None:
+        pass
+
+    def loop_start(self) -> None:
+        self.loop_running = True
+
+    def loop_stop(self) -> None:
+        self.loop_running = False
+
 
 @dataclass
 class FakeMessage:

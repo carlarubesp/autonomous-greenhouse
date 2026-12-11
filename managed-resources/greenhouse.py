@@ -13,6 +13,7 @@ from greenhouse_common.messages import (
     utc_now,
 )
 from greenhouse_common.mqtt import connect, create_client, discard_invalid_messages
+from greenhouse_common.shutdown import on_shutdown
 
 log = setup_logging("simulator")
 settings = load_settings()
@@ -191,12 +192,23 @@ class Greenhouse:
         client.on_disconnect = self.on_disconnect
         client.on_message = self.on_message
 
+        running = True
+
+        def stop():
+            nonlocal running
+            running = False
+
+        on_shutdown(stop, log)
         connect(client, settings)
         client.loop_start()
 
-        while True:
+        while running:
             self.tick(client)
             time.sleep(0.5)
+
+        client.disconnect()
+        client.loop_stop()
+        log.info("Stopped.")
 
 
 if __name__ == "__main__":
