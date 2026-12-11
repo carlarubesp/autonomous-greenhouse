@@ -76,6 +76,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   start only when what they depend on is healthy (`depends_on` with
   `condition: service_healthy`). Docker only reports an unhealthy service;
   it does not restart it.
+- Services stop cleanly on SIGTERM (`docker stop`) and SIGINT (Ctrl+C): they
+  log the signal, disconnect from the broker and exit with code 0. Python
+  ignored SIGTERM as PID 1 in the container, so `docker compose stop` waited
+  10 s per service and then killed it (exit code 137).
 
 ## [0.2.0] - 2026-12-04
 
