@@ -78,6 +78,9 @@ class FakeMqttClient:
     def loop_forever(self, retry_first_connection: bool = False) -> None:
         pass
 
+    def connect_async(self, host: str, port: int) -> None:
+        pass
+
     def loop_start(self) -> None:
         self.loop_running = True
 

@@ -30,19 +30,27 @@ def restore_handlers() -> Iterator[None]:
         signal.signal(sig, handler)
 
 
-@pytest.mark.parametrize(("service", "module", "cls"), MQTT_SERVICES)
-def test_sigterm_disconnects_the_service(
-    service: str, module: str, cls: str, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    mod = load_service_module(service, module)
-    monkeypatch.setattr(mod, "connect", lambda client, settings: None)
-    instance = getattr(mod, cls)()
-    instance.client = FakeMqttClient()
+class SignalledClient(FakeMqttClient):
+    """Receives SIGTERM as soon as its network loop starts, like a service
+    that Docker stops while it runs."""
 
-    instance.start()  # the fake loop returns at once
-    signal.raise_signal(signal.SIGTERM)
+    def loop_start(self) -> None:
+        super().loop_start()
+        signal.raise_signal(signal.SIGTERM)
+
+    def loop_forever(self, retry_first_connection: bool = False) -> None:
+        raise AssertionError("services run the network loop in a thread")
+
+
+@pytest.mark.parametrize(("service", "module", "cls"), MQTT_SERVICES)
+def test_sigterm_stops_the_service(service: str, module: str, cls: str) -> None:
+    instance = getattr(load_service_module(service, module), cls)()
+    instance.client = SignalledClient()
+
+    instance.start()  # returns once the signal has been handled
 
     assert instance.client.disconnected
+    assert not instance.client.loop_running
 
 
 def test_sigterm_ends_the_simulator_loop(monkeypatch: pytest.MonkeyPatch) -> None:
