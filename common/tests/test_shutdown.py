@@ -5,6 +5,7 @@ import signal
 from collections.abc import Iterator
 
 import pytest
+
 from greenhouse_common.shutdown import on_shutdown
 
 
