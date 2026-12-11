@@ -3,6 +3,7 @@
 import functools
 import json
 import logging
+import threading
 from collections.abc import Callable
 from typing import Any
 
@@ -10,6 +11,7 @@ import paho.mqtt.client as mqtt
 from pydantic import ValidationError
 
 from greenhouse_common.config import Settings
+from greenhouse_common.shutdown import on_shutdown
 
 RECONNECT_MIN_DELAY = 1
 RECONNECT_MAX_DELAY = 30
@@ -38,6 +40,30 @@ def connect(client: mqtt.Client, settings: Settings) -> None:
     the broker is not up yet instead of raising.
     """
     client.connect_async(settings.mqtt_host, settings.mqtt_port)
+
+
+def run_until_stopped(
+    client: mqtt.Client,
+    settings: Settings,
+    log: logging.Logger,
+    stopping: threading.Event | None = None,
+) -> None:
+    """Connect ``client`` and handle messages until SIGTERM or SIGINT.
+
+    The network loop runs in paho's thread; the main thread only waits.
+    The signal handler just sets ``stopping``. Then the main thread
+    disconnects and stops the loop: ``loop_stop`` ends it even while it is
+    still trying to reach the broker, where a ``disconnect`` alone can be
+    undone by a late CONNACK.
+    """
+    stopping = stopping or threading.Event()
+    on_shutdown(stopping.set, log)
+    connect(client, settings)
+    client.loop_start()
+    stopping.wait()
+    client.disconnect()
+    client.loop_stop()
+    log.info("Stopped.")
 
 
 INVALID_MESSAGE_ERRORS = (UnicodeDecodeError, json.JSONDecodeError, ValidationError)

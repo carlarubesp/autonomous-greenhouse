@@ -2,9 +2,12 @@ from greenhouse_common.config import load_settings
 from greenhouse_common.knowledge import KnowledgeClient
 from greenhouse_common.log import setup_logging
 from greenhouse_common.messages import ACTUATORS, ActuatorReport, Plan, command_for
-from greenhouse_common.mqtt import connect, create_client, discard_invalid_messages
+from greenhouse_common.mqtt import (
+    create_client,
+    discard_invalid_messages,
+    run_until_stopped,
+)
 from greenhouse_common.ordering import SequenceGuard, is_current
-from greenhouse_common.shutdown import on_shutdown
 from tracker import MAX_RETRIES, CommandTracker
 
 log = setup_logging("executor")
@@ -127,11 +130,7 @@ class Executor:
     def start(self):
         self.client.on_connect = self.on_connect
         self.client.on_message = self.on_message
-        # On SIGTERM, disconnecting makes loop_forever return.
-        on_shutdown(self.client.disconnect, log)
-        connect(self.client, settings)
-        self.client.loop_forever(retry_first_connection=True)
-        log.info("Stopped.")
+        run_until_stopped(self.client, settings, log)
 
 
 if __name__ == "__main__":
