@@ -80,6 +80,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   log the signal, disconnect from the broker and exit with code 0. Python
   ignored SIGTERM as PID 1 in the container, so `docker compose stop` waited
   10 s per service and then killed it (exit code 137).
+- Safe state when readings stop (ADR-0010). After 30 s without a new valid
+  reading the executor logs an error and switches every actuator off, except
+  the heater, which at night keeps its state. It ignores plans until a new
+  reading arrives. It needs only the broker, not the rest of the loop.
 
 ## [0.2.0] - 2026-12-04
 

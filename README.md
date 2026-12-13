@@ -19,7 +19,9 @@ The system simulates a greenhouse environment:
    conflicts between metrics.
 4. The **Executor** applies the plan to the actuators via MQTT and checks
    each command against the state the simulator reports on the next ticks,
-   sending it again (up to twice) if it did not take effect.
+   sending it again (up to twice) if it did not take effect. If no new
+   reading arrives for 30 s, it switches everything off by itself, except
+   the heater at night (ADR-0010).
 5. The **Knowledge** base holds the shared state: sensor readings,
    actuator state, metric thresholds and aggregated logs.
 
@@ -132,7 +134,7 @@ GREENHOUSE_TAG=edge make up-ghcr    # current main
 | `monitor/` | Ingests sensor data and actuator state into the knowledge base | MQTT (subscribe), HTTP (POST/PUT) |
 | `analyzer/` | Detects alarms, symptoms and trends | MQTT (subscribe/publish), HTTP (GET) |
 | `planner/` | Builds actuator plans with hysteresis and priority | MQTT (subscribe/publish), HTTP (GET) |
-| `executor/` | Applies plans to actuators via MQTT | MQTT (subscribe/publish), HTTP (GET) |
+| `executor/` | Applies plans to actuators via MQTT; safe state if readings stop | MQTT (subscribe/publish), HTTP (GET) |
 | `knowledge/` | FastAPI service holding memory and state | HTTP (REST) |
 
 ## Project structure
