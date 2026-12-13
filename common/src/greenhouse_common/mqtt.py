@@ -16,6 +16,9 @@ from greenhouse_common.shutdown import on_shutdown
 RECONNECT_MIN_DELAY = 1
 RECONNECT_MAX_DELAY = 30
 
+# Seconds between calls to the periodic check of ``run_until_stopped``.
+CHECK_INTERVAL = 1.0
+
 
 def create_client() -> mqtt.Client:
     """Return a paho-mqtt client that uses the callback API version 2.
@@ -47,6 +50,7 @@ def run_until_stopped(
     settings: Settings,
     log: logging.Logger,
     stopping: threading.Event | None = None,
+    check: Callable[[], None] | None = None,
 ) -> None:
     """Connect ``client`` and handle messages until SIGTERM or SIGINT.
 
@@ -55,12 +59,24 @@ def run_until_stopped(
     disconnects and stops the loop: ``loop_stop`` ends it even while it is
     still trying to reach the broker, where a ``disconnect`` alone can be
     undone by a late CONNACK.
+
+    While it waits, the main thread calls ``check`` every CHECK_INTERVAL
+    seconds, connected or not. An error in it is logged and the service goes
+    on. ``check`` shares data with the message handlers, which run in paho's
+    thread, so it needs a lock.
     """
     stopping = stopping or threading.Event()
     on_shutdown(stopping.set, log)
     connect(client, settings)
     client.loop_start()
-    stopping.wait()
+    if check is None:
+        stopping.wait()
+    else:
+        while not stopping.wait(CHECK_INTERVAL):
+            try:
+                check()
+            except Exception:
+                log.exception("Error in the periodic check")
     client.disconnect()
     client.loop_stop()
     log.info("Stopped.")
