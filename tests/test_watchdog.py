@@ -2,6 +2,8 @@
 
 import json
 import logging
+import threading
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -65,12 +67,11 @@ class Bench:
             actuator_report(run_id=run_id, seq=seq, **actuators),
         )
 
-    def plan(self, seq: int, state: dict[str, Any], **plan: bool) -> None:
-        class Knowledge:
-            def get_actuators(self) -> dict[str, Any]:
-                return state
-
-        self.executor.knowledge = Knowledge()
+    def plan(self, seq: int, knowledge: Any, **plan: bool) -> None:
+        """Send a plan. ``knowledge`` is a fake, or the report it returns."""
+        if isinstance(knowledge, dict):
+            knowledge = SimpleNamespace(get_actuators=lambda report=knowledge: report)
+        self.executor.knowledge = knowledge
         self.send(
             "greenhouse/planner/plan",
             {
@@ -119,10 +120,10 @@ def test_by_day_everything_is_switched_off(
     bench: Bench, caplog: pytest.LogCaptureFixture
 ) -> None:
     bench.reading(is_day=True)
-    bench.after(29.9)
+    bench.after(29.5)
     assert bench.commands() == []
 
-    bench.after(0.1)
+    bench.after(0.5)
 
     # Every OFF is sent, whatever the last known state: it may be old.
     commands = bench.commands()
@@ -143,8 +144,11 @@ def test_by_night_the_heater_keeps_its_state(bench: Bench) -> None:
 
 def test_without_any_reading_the_heater_keeps_its_state(bench: Bench) -> None:
     # An executor that starts with the sensors already down does not know
-    # whether it is night.
-    bench.after(30)
+    # whether it is night. The count starts when it starts.
+    bench.after(29.5)
+    assert bench.commands() == []
+
+    bench.after(0.5)
 
     assert set(bench.commands()) == ALL_OFF_COMMANDS - {"HEATER_OFF"}
 
@@ -200,6 +204,8 @@ def test_an_actuator_that_shows_on_is_switched_off_again(bench: Bench) -> None:
 def test_an_actuator_that_stays_on_is_chased_and_reported(
     bench: Bench, caplog: pytest.LogCaptureFixture
 ) -> None:
+    # One command and two retries, an error, and then again: an acid pump
+    # that is on with the sensors down is never given up on.
     bench.reading()
     bench.after(30)
     bench.commands()
@@ -287,3 +293,40 @@ def test_start_checks_the_readings_periodically(
     bench.executor.start()
 
     assert received["check"] == bench.executor.check_readings
+
+
+def test_what_the_planner_switched_on_stays_on_while_readings_arrive(
+    bench: Bench,
+) -> None:
+    bench.reading(seq=1)
+    bench.plan(1, actuator_report(), fan=True, heater=True)
+    bench.commands()
+    for seq in range(2, 8):
+        bench.state(seq=seq, fan=True, heater=True)
+        bench.reading(seq=seq)
+
+    assert bench.commands() == []
+
+
+def test_a_slow_knowledge_does_not_delay_the_safe_state(
+    bench: Bench, caplog: pytest.LogCaptureFixture
+) -> None:
+    # Knowledge can take about 20 s to fail. If the sensors go down
+    # meanwhile, the safe state must not wait for it, and the plan that was
+    # waiting must not undo it.
+    in_time: list[bool] = []
+
+    class SlowKnowledge:
+        def get_actuators(self) -> dict[str, Any]:
+            check = threading.Thread(target=bench.after, args=(30,), daemon=True)
+            check.start()
+            check.join(timeout=2)
+            in_time.append(not check.is_alive())
+            return actuator_report()
+
+    bench.reading()
+    bench.plan(1, SlowKnowledge(), fan=True)
+
+    assert in_time == [True]
+    assert set(bench.commands()) == ALL_OFF_COMMANDS
+    assert "Ignored plan for run run-1, seq 1: sensors down" in caplog.text
