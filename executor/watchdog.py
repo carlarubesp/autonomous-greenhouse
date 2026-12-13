@@ -29,8 +29,9 @@ class ReadingsWatchdog:
         """
         if not self._order.accept(run_id, seq):
             return None
-        silence = self._clock() - self._last
-        self._last = self._clock()
+        now = self._clock()
+        silence = now - self._last
+        self._last = now
         self._is_day = is_day
         if not self.tripped:
             return None

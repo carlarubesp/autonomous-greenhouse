@@ -47,7 +47,8 @@ class Executor:
         self.tracker = CommandTracker()
         self.watchdog = ReadingsWatchdog(clock)
         # Messages are handled in paho's thread and the watchdog is checked
-        # in the main one.
+        # in the main one. Never held during a request to Knowledge, which
+        # can take about 20 s to fail and would delay the safe state.
         self.lock = threading.Lock()
 
     def on_connect(self, client, userdata, flags, reason_code, properties):
@@ -61,10 +62,6 @@ class Executor:
 
     @discard_invalid_messages(log)
     def on_message(self, client, userdata, message):
-        with self.lock:
-            self.handle(message)
-
-    def handle(self, message):
         if message.topic == topics.planner_plan:
             plan = Plan.model_validate_json(message.payload)
             if not self.order.accept(plan.run_id, plan.seq):
@@ -74,24 +71,21 @@ class Executor:
                     plan.seq,
                 )
                 return
-            if self.watchdog.tripped:
-                log.warning(
-                    "Ignored plan for run %s, seq %s: sensors down",
-                    plan.run_id,
-                    plan.seq,
-                )
-                return
             self.execute(plan.model_dump())
 
         elif message.topic == topics.actuator_state:
             report = ActuatorReport.model_validate_json(message.payload)
-            self.verify(report.model_dump())
-            if self.watchdog.tripped:
-                self.hold_safe_state(report.model_dump())
+            with self.lock:
+                self.verify(report.model_dump())
+                if self.watchdog.tripped:
+                    self.hold_safe_state(report.model_dump())
 
         elif message.topic == topics.sensors_status:
             reading = Reading.model_validate_json(message.payload)
-            silence = self.watchdog.feed(reading.run_id, reading.seq, reading.is_day)
+            with self.lock:
+                silence = self.watchdog.feed(
+                    reading.run_id, reading.seq, reading.is_day
+                )
             if silence is not None:
                 log.warning(
                     "Readings are back after %.0f s; following plans again", silence
@@ -123,6 +117,20 @@ class Executor:
         # actuators really did on the next tick (ADR-0009).
         current = report["actuators"]
 
+        with self.lock:
+            # Checked after asking Knowledge: the sensors may have gone down
+            # in the meantime.
+            if self.watchdog.tripped:
+                log.warning(
+                    "Ignored plan for run %s, seq %s: sensors down",
+                    payload["run_id"],
+                    payload["seq"],
+                )
+                return
+            self.apply(plan, current, payload["run_id"], payload["seq"])
+
+    def apply(self, plan, current, run_id, seq):
+        """Send the commands that take the actuators to the plan."""
         for actuator, desired in plan.items():
             if actuator not in ACTUATORS:
                 continue
@@ -133,7 +141,7 @@ class Executor:
                 continue
 
             cmd = self.send(actuator, desired)
-            self.tracker.sent(actuator, desired, payload["run_id"], payload["seq"])
+            self.tracker.sent(actuator, desired, run_id, seq)
             log.info("Executed: %s", cmd)
 
     def send(self, actuator, desired):

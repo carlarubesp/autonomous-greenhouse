@@ -41,7 +41,8 @@ planner or Knowledge.
   last reading; if there was none, the heater is left as it is.
 - The OFF commands are sent whatever the last reported state, which may be
   old. While the sensors are down, plans are ignored, and an actuator that a
-  report shows as on is switched off again, with the usual retries.
+  report shows as on is switched off again, for as long as it shows as on
+  (an error is logged after every two retries).
 - The first new valid reading ends the safe state, and the next plan is
   applied.
 
@@ -62,7 +63,9 @@ planner or Knowledge.
 - Bad: day or night is not updated during the silence, so a silence that
   starts by day keeps the heater off into the night.
 - Bad: if the executor or the broker is down, the commands do not arrive.
-  The hardware gateway must have its own safe state (ADR-0008).
+  The hardware gateway must have its own safe state (ADR-0008). Commands
+  sent while the broker is down wait in the executor and go out, before any
+  new one, when it reconnects.
 
 ## Pros and cons of the options
 
