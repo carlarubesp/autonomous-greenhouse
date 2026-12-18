@@ -45,6 +45,10 @@ class CommandTracker:
             self.run_id = run_id
         self.pending[actuator] = Pending(desired, seq)
 
+    def cancel(self) -> None:
+        """Stop chasing every pending command."""
+        self.pending.clear()
+
     def check(self, report: dict[str, Any]) -> Outcome:
         """Compare the pending commands with the state of a tick."""
         outcome = Outcome([], [], [])

@@ -8,6 +8,7 @@ from collections.abc import Iterator
 
 import pytest
 
+from greenhouse_common import mqtt
 from greenhouse_common.config import Settings, Topics
 from greenhouse_common.mqtt import create_client, run_until_stopped
 from greenhouse_common.shutdown import on_shutdown
@@ -73,3 +74,25 @@ def test_a_service_stops_even_while_it_is_trying_to_reach_the_broker() -> None:
     )
 
     assert time.monotonic() - start < 3
+
+
+def test_the_periodic_check_runs_until_the_service_stops(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setattr(mqtt, "CHECK_INTERVAL", 0.01)
+    stopping = threading.Event()
+    calls: list[int] = []
+
+    def check() -> None:
+        calls.append(1)
+        if len(calls) == 3:
+            stopping.set()
+        # A failing check must not stop the service, nor the next checks.
+        raise RuntimeError("boom")
+
+    run_until_stopped(
+        create_client(), settings_for(1), logging.getLogger("test"), stopping, check
+    )
+
+    assert len(calls) == 3
+    assert "Error in the periodic check" in caplog.text

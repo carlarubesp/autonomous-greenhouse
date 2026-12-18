@@ -47,6 +47,7 @@ SERVICES = [
             [
                 ("greenhouse/planner/plan", 0),
                 ("greenhouse/actuators/state", 0),
+                ("greenhouse/sensors/status", 0),
                 ("greenhouse/reset", 0),
             ]
         ],
