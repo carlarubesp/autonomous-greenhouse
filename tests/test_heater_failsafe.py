@@ -187,16 +187,17 @@ def test_a_heater_of_unknown_state_is_switched_off_and_left_off(
     assert bench.commands() == []
 
 
-def test_during_the_rest_a_heater_that_shows_on_is_switched_off(
-    bench: Bench,
-) -> None:
+def test_during_the_rest_a_heater_that_shows_on_is_chased(bench: Bench) -> None:
+    # Retries every two ticks, and after the error of the second retry it
+    # starts again: a heater left on without readings is never given up on.
     silent_night(bench, heater=True)
     bench.after(ON)
     bench.commands()
 
-    bench.state(seq=2, heater=True)
+    for seq in range(2, 10):
+        bench.state(seq=seq, heater=True)
 
-    assert bench.commands() == ["HEATER_OFF"]
+    assert bench.commands() == ["HEATER_OFF"] * 4
 
 
 def test_while_it_heats_a_heater_that_shows_on_is_left_on(bench: Bench) -> None:
@@ -240,6 +241,7 @@ def test_a_new_silence_starts_a_new_cycle(bench: Bench) -> None:
     bench.commands()
 
     bench.after(30)
+    assert "HEATER_OFF" not in bench.commands()
     bench.after(ON - 1)
     assert bench.commands() == []
     bench.after(1)
