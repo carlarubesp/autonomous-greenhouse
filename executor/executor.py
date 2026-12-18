@@ -198,18 +198,23 @@ class Executor:
             "Sensors down: no new reading for %.0f s. Switching to the safe state",
             READINGS_TIMEOUT,
         )
+        must_be_off = self.watchdog.must_be_off()
+        # The cycle is set up first, so a failure while sending cannot leave
+        # the heater without a limit.
+        self.heater.silence_started(
+            False if "heater" in must_be_off else self.heater_state()
+        )
         self.tracker.cancel()
         # Sent whatever the last reported state: it may be old too.
-        must_be_off = self.watchdog.must_be_off()
         for actuator in must_be_off:
             self.send(actuator, False)
-        if "heater" in must_be_off:
-            self.heater.silence_started(False)
-        else:
-            report = self.last_report
-            self.heater.silence_started(
-                report["actuators"]["heater"] if report else None
-            )
+
+    def heater_state(self):
+        """Whether the heater is on as far as the executor knows: None if no
+        report has arrived, or if a heater command has not shown in one yet."""
+        if self.last_report is None or "heater" in self.tracker.pending:
+            return None
+        return self.last_report["actuators"]["heater"]
 
     def cycle_heater(self):
         """Without readings, switch the heater on and off by time (ADR-0011)."""

@@ -89,6 +89,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   plans cannot switch it on until the temperature is back. Without readings,
   a heater that was on goes through cycles of 10 min on and 20 min off
   (`HEATER_MAX_ON_SECONDS`, `HEATER_REST_SECONDS`).
+- **Breaking (MQTT messages):** a reading with a NaN or infinite value is
+  invalid and is discarded with a warning.
 
 ## [0.2.0] - 2026-12-04
 

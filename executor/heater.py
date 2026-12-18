@@ -1,5 +1,6 @@
 """Keep the heater from staying on without control (ADR-0011)."""
 
+import math
 import os
 import time
 from collections.abc import Callable, Mapping
@@ -24,9 +25,24 @@ def heater_durations(env: Mapping[str, str] | None = None) -> Durations:
     ``HEATER_REST_SECONDS`` if they are set (to try the cycle quickly)."""
     env = os.environ if env is None else env
     return Durations(
-        max_on=float(env.get("HEATER_MAX_ON_SECONDS", HEATER_MAX_ON)),
-        rest=float(env.get("HEATER_REST_SECONDS", HEATER_REST)),
+        max_on=_seconds(env, "HEATER_MAX_ON_SECONDS", HEATER_MAX_ON),
+        rest=_seconds(env, "HEATER_REST_SECONDS", HEATER_REST),
     )
+
+
+def _seconds(env: Mapping[str, str], name: str, default: float) -> float:
+    """A positive, finite number of seconds: anything else would disable the
+    failsafe (inf) or make the heater flap (0, negative, nan)."""
+    raw = env.get(name)
+    if raw is None:
+        return default
+    try:
+        value = float(raw)
+    except ValueError:
+        value = math.nan
+    if not math.isfinite(value) or value <= 0:
+        raise ValueError(f"{name} must be a positive number of seconds, not {raw!r}")
+    return value
 
 
 class Phase(Enum):

@@ -43,11 +43,16 @@ sends the commands (ADR-0010).
   switched off again.
 - **Without readings:** a heater that was on goes through cycles of
   **10 min on and 20 min off**, counted from the moment the safe state
-  starts, for as long as the silence lasts. If its state is not known it is
+  starts, for as long as the silence lasts. If its state is not known (no
+  report yet, or a heater command sent and not yet seen in a report) it is
   switched off after 10 min and left off. It is never switched on unless it
   was known to be on, nor if the last reading was above the maximum.
 - The durations can be changed with `HEATER_MAX_ON_SECONDS` and
   `HEATER_REST_SECONDS`, to try the cycle without waiting half an hour.
+  Anything but a positive, finite number stops the executor at start.
+- A reading with a NaN or infinite value is invalid, so it counts as no
+  reading. Otherwise a broken sensor would clear the alarm, since NaN is
+  never above any limit.
 - The first new reading ends the cycle and the planner decides again.
 
 ### Consequences
