@@ -84,6 +84,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   reading the executor logs an error and switches every actuator off, except
   the heater, which at night keeps its state. It ignores plans until a new
   reading arrives. It needs only the broker, not the rest of the loop.
+- Heater failsafe (ADR-0011). Above the alarm maximum (32 °C by day, 22 °C
+  at night) the executor logs an error and switches the heater off, and
+  plans cannot switch it on until the temperature is back. Without readings,
+  a heater that was on goes through cycles of 10 min on and 20 min off
+  (`HEATER_MAX_ON_SECONDS`, `HEATER_REST_SECONDS`).
 
 ## [0.2.0] - 2026-12-04
 

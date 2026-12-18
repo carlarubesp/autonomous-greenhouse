@@ -29,3 +29,4 @@ free number.
 | [0008](0008-hardware-abstraction.md) | Hardware gateway replaces the simulator at the edge | Accepted |
 | [0009](0009-actuator-state-from-the-managed-resource.md) | The managed resource is the source of truth for actuator state | Accepted |
 | [0010](0010-safe-state-when-readings-stop.md) | The executor switches to a safe state when readings stop | Accepted |
+| [0011](0011-heater-failsafe.md) | Heater failsafe in the executor | Accepted |

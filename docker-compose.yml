@@ -140,6 +140,8 @@ services:
       KNOWLEDGE_HOST: knowledge
       KNOWLEDGE_PORT: 5000
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      HEATER_MAX_ON_SECONDS: ${HEATER_MAX_ON_SECONDS:-600}
+      HEATER_REST_SECONDS: ${HEATER_REST_SECONDS:-1200}
     depends_on:
       mosquitto:
         condition: service_healthy
