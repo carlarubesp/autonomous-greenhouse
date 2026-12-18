@@ -188,3 +188,17 @@ class TestCommands:
     def test_unknown_actuator_has_no_command(self) -> None:
         with pytest.raises(KeyError):
             command_for("blinds", True)
+
+
+@pytest.mark.parametrize("value", ["NaN", "Infinity", "-Infinity"])
+def test_a_reading_that_is_not_a_finite_number_is_invalid(value: str) -> None:
+    # A broken sensor must count as no reading, not as one that clears the
+    # heater's overheat alarm (NaN > 32 is False).
+    payload = (
+        '{"run_id": "r", "seq": 0, "ts": "2026-12-18T10:00:00Z", "clock": 0,'
+        ' "is_day": true, "temperature": ' + value + ', "relative_humidity": 70,'
+        ' "soil_humidity": 40, "co2": 800, "ph": 6, "conductivity": 2}'
+    )
+
+    with pytest.raises(ValidationError):
+        Reading.model_validate_json(payload)

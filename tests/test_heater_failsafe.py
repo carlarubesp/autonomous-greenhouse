@@ -256,3 +256,86 @@ def test_the_durations_come_from_the_environment(variable: str, name: str) -> No
     durations = executor_module.heater_durations({variable: "45"})
 
     assert getattr(durations, name) == 45
+
+
+# --- From the review --------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("is_day", "temperature"), [(True, HOT_DAY), (False, HOT_NIGHT)]
+)
+def test_after_a_hot_reading_the_cycle_never_switches_it_on(
+    bench: Bench, is_day: bool, temperature: float
+) -> None:
+    bench.reading(seq=1, is_day=is_day, temperature=temperature)
+    bench.state(seq=1, heater=True)  # the OFF has not taken effect yet
+    bench.after(30)
+    bench.commands()
+
+    for _ in range(4):
+        bench.after(ON + REST)
+
+    assert "HEATER_ON" not in bench.commands()
+
+
+def test_a_heater_on_command_not_yet_seen_counts_as_unknown(bench: Bench) -> None:
+    # The plan switched it on, the sensors went down before the report showed
+    # it: the last report says off, but it may well be on.
+    bench.reading(seq=1, is_day=False, temperature=12.0)
+    bench.state(seq=1)
+    bench.plan(1, actuator_report(), heater=True)
+    assert bench.commands() == ["HEATER_ON"]
+    bench.after(30)
+    bench.commands()
+
+    bench.after(ON)
+    assert bench.commands() == ["HEATER_OFF"]
+    for _ in range(4):
+        bench.after(ON + REST)
+    assert bench.commands() == []
+
+
+@pytest.mark.parametrize("phase_after", [ON, 0], ids=["resting", "heating"])
+def test_readings_back_hand_the_heater_to_the_plans(
+    bench: Bench, phase_after: float
+) -> None:
+    silent_night(bench, heater=True)
+    bench.after(phase_after)
+    bench.commands()
+
+    bench.reading(seq=2, is_day=False, temperature=12.0)
+    bench.state(seq=2, heater=True)
+    assert bench.commands() == []
+
+    bench.plan(2, actuator_report(seq=2, heater=True), heater=True)
+    assert bench.commands() == []
+
+
+def test_a_repeated_hot_reading_does_not_trip_the_alarm(bench: Bench) -> None:
+    bench.reading(seq=2, temperature=20.0)
+
+    bench.reading(seq=1, temperature=HOT_DAY)
+
+    assert bench.commands() == []
+
+
+def test_the_executor_takes_the_durations_from_the_environment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("HEATER_MAX_ON_SECONDS", "45")
+    monkeypatch.setenv("HEATER_REST_SECONDS", "90")
+    bench = Bench()
+    silent_night(bench, heater=True)
+
+    bench.after(44)
+    assert bench.commands() == []
+    bench.after(1)
+    assert bench.commands() == ["HEATER_OFF"]
+    bench.after(90)
+    assert bench.commands() == ["HEATER_ON"]
+
+
+@pytest.mark.parametrize("value", ["0", "-5", "inf", "nan", "ten"])
+def test_a_duration_that_is_not_a_positive_number_is_refused(value: str) -> None:
+    with pytest.raises(ValueError, match="HEATER_MAX_ON_SECONDS"):
+        executor_module.heater_durations({"HEATER_MAX_ON_SECONDS": value})
