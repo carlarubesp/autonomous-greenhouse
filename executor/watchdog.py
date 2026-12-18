@@ -20,23 +20,23 @@ class ReadingsWatchdog:
         self._is_day: bool | None = None  # unknown until the first reading
         self.tripped = False
 
-    def feed(self, run_id: str, seq: int, is_day: bool) -> float | None:
-        """Take note of a reading. Returns the seconds of silence it ends,
-        or None if the watchdog had not tripped.
+    def feed(self, run_id: str, seq: int, is_day: bool) -> tuple[bool, float | None]:
+        """Take note of a reading. Returns whether it is new, and the seconds
+        of silence it ends (None if the watchdog had not tripped).
 
         A reading that is not newer than the last one does not count: a
         gateway stuck on its last reading is as blind as a silent one.
         """
         if not self._order.accept(run_id, seq):
-            return None
+            return False, None
         now = self._clock()
         silence = now - self._last
         self._last = now
         self._is_day = is_day
         if not self.tripped:
-            return None
+            return True, None
         self.tripped = False
-        return silence
+        return True, silence
 
     def check(self) -> bool:
         """Whether the watchdog trips now. True only once per silence."""

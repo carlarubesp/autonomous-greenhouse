@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Literal
 
-from pydantic import AwareDatetime, BaseModel, Field, field_serializer
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_serializer
 
 ACTUATORS = (
     "heater",
@@ -51,7 +51,13 @@ class Stamped(BaseModel):
 
 
 class Reading(Stamped):
-    """One sample of every sensor, published by the simulator each tick."""
+    """One sample of every sensor, published by the simulator each tick.
+
+    NaN and infinite values are invalid: a broken sensor counts as no
+    reading, not as a value that compares false with every limit.
+    """
+
+    model_config = ConfigDict(allow_inf_nan=False)
 
     clock: int
     is_day: bool

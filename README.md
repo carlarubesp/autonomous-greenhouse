@@ -21,7 +21,9 @@ The system simulates a greenhouse environment:
    each command against the state the simulator reports on the next ticks,
    sending it again (up to twice) if it did not take effect. If no new
    reading arrives for 30 s, it switches everything off by itself, except
-   the heater at night (ADR-0010).
+   the heater at night (ADR-0010). The heater is switched off above the
+   alarm maximum whatever the plan says, and without readings it goes
+   through cycles of 10 min on and 20 min off (ADR-0011).
 5. The **Knowledge** base holds the shared state: sensor readings,
    actuator state, metric thresholds and aggregated logs.
 
