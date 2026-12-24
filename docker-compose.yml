@@ -4,11 +4,29 @@ services:
     ports:
       - "1883:1883"
     volumes:
-      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf
+      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./mosquitto.acl:/mosquitto/config/mosquitto.acl:ro
+      - ./scripts/start-broker.sh:/start-broker.sh:ro
+    # Hashes the passwords into a file in memory, then starts Mosquitto.
+    command: ["sh", "/start-broker.sh"]
+    tmpfs:
+      - /run/mosquitto
+    environment:
+      MQTT_MONITOR_PASSWORD: ${MQTT_MONITOR_PASSWORD:?run make env to create .env with random passwords}
+      MQTT_ANALYZER_PASSWORD: ${MQTT_ANALYZER_PASSWORD:?run make env to create .env with random passwords}
+      MQTT_PLANNER_PASSWORD: ${MQTT_PLANNER_PASSWORD:?run make env to create .env with random passwords}
+      MQTT_EXECUTOR_PASSWORD: ${MQTT_EXECUTOR_PASSWORD:?run make env to create .env with random passwords}
+      MQTT_SIMULATOR_PASSWORD: ${MQTT_SIMULATOR_PASSWORD:?run make env to create .env with random passwords}
+      MQTT_OPERATOR_PASSWORD: ${MQTT_OPERATOR_PASSWORD:?run make env to create .env with random passwords}
+      MQTT_HEALTHCHECK_PASSWORD: ${MQTT_HEALTHCHECK_PASSWORD:?run make env to create .env with random passwords}
     healthcheck:
       # Healthy once a client can connect and receive the broker's own
       # $SYS messages.
-      test: ["CMD", "mosquitto_sub", "-t", "$$SYS/broker/uptime", "-C", "1", "-W", "3"]
+      test:
+        - CMD-SHELL
+        - >-
+          mosquitto_sub -u healthcheck -P "$$MQTT_HEALTHCHECK_PASSWORD"
+          -t '$$SYS/broker/uptime' -C 1 -W 3
       # Every 2 s while starting, so dependents start soon; then every 30 s,
       # so the check does not flood the logs.
       interval: 30s
@@ -65,6 +83,8 @@ services:
     environment:
       MQTT_BROKER: mosquitto
       MQTT_PORT: 1883
+      MQTT_USERNAME: monitor
+      MQTT_PASSWORD: ${MQTT_MONITOR_PASSWORD:?run make env to create .env with random passwords}
       KNOWLEDGE_HOST: knowledge
       KNOWLEDGE_PORT: 5000
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
@@ -89,6 +109,8 @@ services:
     environment:
       MQTT_BROKER: mosquitto
       MQTT_PORT: 1883
+      MQTT_USERNAME: analyzer
+      MQTT_PASSWORD: ${MQTT_ANALYZER_PASSWORD:?run make env to create .env with random passwords}
       KNOWLEDGE_HOST: knowledge
       KNOWLEDGE_PORT: 5000
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
@@ -113,6 +135,8 @@ services:
     environment:
       MQTT_BROKER: mosquitto
       MQTT_PORT: 1883
+      MQTT_USERNAME: planner
+      MQTT_PASSWORD: ${MQTT_PLANNER_PASSWORD:?run make env to create .env with random passwords}
       KNOWLEDGE_HOST: knowledge
       KNOWLEDGE_PORT: 5000
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
@@ -137,6 +161,8 @@ services:
     environment:
       MQTT_BROKER: mosquitto
       MQTT_PORT: 1883
+      MQTT_USERNAME: executor
+      MQTT_PASSWORD: ${MQTT_EXECUTOR_PASSWORD:?run make env to create .env with random passwords}
       KNOWLEDGE_HOST: knowledge
       KNOWLEDGE_PORT: 5000
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
@@ -163,6 +189,8 @@ services:
     environment:
       MQTT_BROKER: mosquitto
       MQTT_PORT: 1883
+      MQTT_USERNAME: simulator
+      MQTT_PASSWORD: ${MQTT_SIMULATOR_PASSWORD:?run make env to create .env with random passwords}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     depends_on:
       mosquitto:

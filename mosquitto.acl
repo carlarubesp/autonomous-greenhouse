@@ -1,0 +1,43 @@
+# What each broker user can publish (write) and receive (read) (ADR-0012).
+# Everything else is denied, and Mosquitto does NOT report it: the client
+# gets a normal answer and nothing is logged. tests/test_broker_security.py
+# checks that this file matches the topics each service uses.
+#
+# The broker reads it when it starts. After a change:
+#   docker compose restart mosquitto
+
+user monitor
+topic read greenhouse/sensors/status
+topic read greenhouse/actuators/state
+topic read greenhouse/reset
+topic write greenhouse/monitor/command
+
+user analyzer
+topic read greenhouse/monitor/command
+topic read greenhouse/reset
+topic write greenhouse/analyzer/command
+
+user planner
+topic read greenhouse/analyzer/command
+topic read greenhouse/reset
+topic write greenhouse/planner/plan
+
+user executor
+topic read greenhouse/planner/plan
+topic read greenhouse/actuators/state
+topic read greenhouse/sensors/status
+topic read greenhouse/reset
+topic write greenhouse/actuators/commands
+
+user simulator
+topic read greenhouse/actuators/commands
+topic write greenhouse/actuators/state
+topic write greenhouse/sensors/status
+
+# A person, to send greenhouse/reset and to debug.
+user operator
+topic readwrite greenhouse/#
+
+# The Docker healthcheck of the broker.
+user healthcheck
+topic read $SYS/broker/uptime

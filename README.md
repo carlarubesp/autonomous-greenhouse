@@ -51,6 +51,7 @@ communicate in two ways:
 ### Option A — Docker (recommended)
 
 ```bash
+make env                    # once: creates .env with random broker passwords
 docker compose up --build
 ```
 
@@ -64,6 +65,15 @@ reading and every unchanged plan:
 
 ```bash
 LOG_LEVEL=DEBUG docker compose up
+```
+
+Each service has its own broker user, which can only use its topics
+(ADR-0012). To look at the messages or send a reset, use `operator`:
+
+```bash
+set -a; . ./.env; set +a
+mosquitto_sub -u operator -P "$MQTT_OPERATOR_PASSWORD" -t 'greenhouse/#' -v
+mosquitto_pub -u operator -P "$MQTT_OPERATOR_PASSWORD" -t greenhouse/reset -m reset
 ```
 
 To stop everything:
@@ -86,6 +96,7 @@ without building anything:
 ```bash
 git clone https://github.com/carlarubesp/autonomous-greenhouse.git
 cd autonomous-greenhouse
+make env                            # once: random broker passwords
 make up-ghcr                        # latest release
 GREENHOUSE_TAG=edge make up-ghcr    # current main
 ```
@@ -98,6 +109,10 @@ GREENHOUSE_TAG=edge make up-ghcr    # current main
    sudo apt install mosquitto mosquitto-clients
    sudo systemctl start mosquitto
    ```
+
+   This broker has no users and only accepts connections from this machine.
+   For one with users, set `MQTT_USERNAME` and `MQTT_PASSWORD` in each
+   terminal.
 
 2. Install [uv](https://docs.astral.sh/uv/) and the dependencies of all
    services (versions are pinned in `uv.lock`):
@@ -154,6 +169,7 @@ GREENHOUSE_TAG=edge make up-ghcr    # current main
     ├── docker-compose.yml     # Orchestrates the full pipeline
     ├── Makefile               # Common tasks (make help)
     ├── greenhouse.conf        # Shared configuration
+    ├── mosquitto.acl          # What each broker user can publish and read
     ├── mosquitto.conf         # Mosquitto configuration
     ├── pyproject.toml         # uv workspace (one pyproject.toml per service)
     ├── thresholds.json        # Metric thresholds (ideal / secure / alarm)

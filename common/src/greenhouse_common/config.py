@@ -1,7 +1,8 @@
 """Configuration shared by every service.
 
 Values come from ``greenhouse.conf``; environment variables override the
-broker and Knowledge addresses (Docker Compose sets them). Paths are relative
+broker and Knowledge addresses (Docker Compose sets them) and give the broker
+user and password, which are never read from the file. Paths are relative
 to the service folder by default, which is where each service runs from.
 """
 
@@ -9,7 +10,7 @@ import configparser
 import json
 import os
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -37,6 +38,9 @@ class Settings:
     knowledge_host: str
     knowledge_port: int
     topics: Topics
+    # None for a broker without users.
+    mqtt_username: str | None = None
+    mqtt_password: str | None = field(default=None, repr=False)
 
     @property
     def knowledge_url(self) -> str:
@@ -50,7 +54,8 @@ def load_settings(
 
     The file is ``path``, else ``$GREENHOUSE_CONFIG``, else
     ``../greenhouse.conf``. Overrides: ``MQTT_BROKER``, ``MQTT_PORT``,
-    ``KNOWLEDGE_HOST`` and ``KNOWLEDGE_PORT``.
+    ``KNOWLEDGE_HOST`` and ``KNOWLEDGE_PORT``. The broker user comes from
+    ``MQTT_USERNAME`` and ``MQTT_PASSWORD``.
     """
     env = os.environ if env is None else env
     config_path = Path(path or env.get("GREENHOUSE_CONFIG", DEFAULT_CONFIG_PATH))
@@ -58,6 +63,11 @@ def load_settings(
     parser = configparser.ConfigParser()
     if not parser.read(config_path):
         raise FileNotFoundError(f"Configuration file not found: {config_path}")
+
+    username = env.get("MQTT_USERNAME") or None
+    password = env.get("MQTT_PASSWORD") or None
+    if (username is None) != (password is None):
+        raise ValueError("Set both MQTT_USERNAME and MQTT_PASSWORD, or neither")
 
     topics = parser["topics"]
     return Settings(
@@ -74,6 +84,8 @@ def load_settings(
             planner_plan=topics["planner_plan"],
             reset=topics["reset"],
         ),
+        mqtt_username=username,
+        mqtt_password=password,
     )
 
 

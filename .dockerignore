@@ -5,6 +5,8 @@
 **/venv/
 **/Dockerfile
 .git/
+.env
+.env.tmp
 .github/
 .idea/
 docs/

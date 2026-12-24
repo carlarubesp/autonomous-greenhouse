@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking (deployment):** the broker no longer accepts anonymous clients
+  (ADR-0012). Run `make env` once to create `.env` with random passwords;
+  Docker Compose does not start without them. Each service has its own user,
+  limited to its topics; `operator` can use every `greenhouse/` topic.
+- **Breaking (deployment):** the unused websockets listener (port 8001) is
+  removed.
 - **Breaking (MQTT messages):** `run_id`, `seq` and `ts` are required in
   readings, diagnoses and plans.
 - **Breaking (Knowledge API):** the actuator state comes from the simulator,

@@ -1,7 +1,7 @@
 # Common tasks. Run `make` or `make help` to list them.
 
 .DEFAULT_GOAL := help
-.PHONY: help install lint format typecheck test check build up up-ghcr down logs
+.PHONY: help env install lint format typecheck test check build up up-ghcr down logs
 
 COMPOSE := docker compose
 COMPOSE_GHCR := docker compose -f docker-compose.yml -f compose.ghcr.yml
@@ -9,6 +9,9 @@ COMPOSE_GHCR := docker compose -f docker-compose.yml -f compose.ghcr.yml
 help: ## List the available tasks
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | \
 		awk 'BEGIN {FS = ":.*## "}; {printf "  %-10s %s\n", $$1, $$2}'
+
+env: ## Create .env with random broker passwords (never changes an existing one)
+	@scripts/make-env.sh
 
 install: ## Install dependencies and the pre-commit hooks
 	uv sync --all-packages

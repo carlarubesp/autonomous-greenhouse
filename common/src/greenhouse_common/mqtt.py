@@ -40,8 +40,11 @@ def connect(client: mqtt.Client, settings: Settings) -> None:
 
     The connection is made by the network loop (``loop_start`` or
     ``loop_forever(retry_first_connection=True)``), which keeps retrying if
-    the broker is not up yet instead of raising.
+    the broker is not up yet instead of raising. It identifies itself with
+    the user in ``settings``, if there is one.
     """
+    if settings.mqtt_username is not None:
+        client.username_pw_set(settings.mqtt_username, settings.mqtt_password)
     client.connect_async(settings.mqtt_host, settings.mqtt_port)
 
 
