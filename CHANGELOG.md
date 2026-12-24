@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-24
+
+Robustness: the system survives lost messages, restarts, dead sensors and
+invalid data, and the broker asks for a password. How the planner decides is
+unchanged from 0.2.0.
+
 ### Changed
 
 - **Breaking (deployment):** the broker no longer accepts anonymous clients
@@ -17,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   removed.
 - **Breaking (MQTT messages):** `run_id`, `seq` and `ts` are required in
   readings, diagnoses and plans.
+- **Breaking (MQTT messages):** a reading with a NaN or infinite value is
+  invalid and is discarded with a warning.
 - **Breaking (Knowledge API):** the actuator state comes from the simulator,
   not from the executor (ADR-0009). The simulator publishes it every tick on
   `greenhouse/actuators/state` (retained, before the reading, with the
@@ -95,8 +103,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   plans cannot switch it on until the temperature is back. Without readings,
   a heater that was on goes through cycles of 10 min on and 20 min off
   (`HEATER_MAX_ON_SECONDS`, `HEATER_REST_SECONDS`).
-- **Breaking (MQTT messages):** a reading with a NaN or infinite value is
-  invalid and is discarded with a warning.
 
 ## [0.2.0] - 2026-12-04
 
@@ -170,6 +176,7 @@ Course project for *Autonomous Systems* (Università degli Studi dell'Aquila).
 - Docker Compose setup for the whole stack.
 - Design considerations document (`docs/design.typ`).
 
-[Unreleased]: https://github.com/carlarubesp/autonomous-greenhouse/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/carlarubesp/autonomous-greenhouse/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/carlarubesp/autonomous-greenhouse/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/carlarubesp/autonomous-greenhouse/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/carlarubesp/autonomous-greenhouse/releases/tag/v0.1.0
