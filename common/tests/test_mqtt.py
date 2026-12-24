@@ -1,3 +1,4 @@
+import dataclasses
 import logging
 
 import paho.mqtt.client as mqtt
@@ -46,6 +47,27 @@ def test_connect_does_not_fail_when_the_broker_is_down() -> None:
     client = create_client()
 
     connect(client, make_settings(port=1))
+
+
+def test_connect_uses_the_credentials_of_the_settings() -> None:
+    client = create_client()
+    settings = dataclasses.replace(
+        make_settings(port=1), mqtt_username="monitor", mqtt_password="secret"
+    )
+
+    connect(client, settings)
+
+    assert client.username == "monitor"
+    assert client.password == "secret"
+
+
+def test_connect_without_credentials_is_anonymous() -> None:
+    # A local broker without users (README, option B).
+    client = create_client()
+
+    connect(client, make_settings(port=1))
+
+    assert client.username is None
 
 
 class Message:
