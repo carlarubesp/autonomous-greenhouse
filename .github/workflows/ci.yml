@@ -56,3 +56,6 @@ jobs:
         run: |
           make env
           docker compose build
+
+      - name: The broker starts, asks for a user and applies the ACL
+        run: scripts/check-broker.sh

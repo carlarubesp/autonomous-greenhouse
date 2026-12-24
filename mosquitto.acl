@@ -2,6 +2,9 @@
 # Everything else is denied, and Mosquitto does NOT report it: the client
 # gets a normal answer and nothing is logged. tests/test_broker_security.py
 # checks that this file matches the topics each service uses.
+#
+# The broker reads it when it starts. After a change:
+#   docker compose restart mosquitto
 
 user monitor
 topic read greenhouse/sensors/status

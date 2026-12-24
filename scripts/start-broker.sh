@@ -5,7 +5,8 @@
 set -eu
 umask 077
 
-dir=/run/mosquitto
+# Only the tests change it: mosquitto.conf has the same path.
+dir=${BROKER_RUN_DIR:-/run/mosquitto}
 
 for user in monitor analyzer planner executor simulator operator healthcheck; do
     name="MQTT_$(echo "$user" | tr '[:lower:]' '[:upper:]')_PASSWORD"
@@ -14,6 +15,13 @@ for user in monitor analyzer planner executor simulator operator healthcheck; do
         echo "$name is not set; run 'make env'" >&2
         exit 1
     fi
+    case $password in
+        *[!A-Za-z0-9_-]*)
+            # mosquitto_passwd would cut "abc:def" to "abc" without a warning.
+            echo "$name can only have letters, digits, _ and -" >&2
+            exit 1
+            ;;
+    esac
     printf '%s:%s\n' "$user" "$password"
     # Mosquitto does not need them in its environment.
     unset "$name"

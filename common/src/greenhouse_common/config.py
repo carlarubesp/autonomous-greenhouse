@@ -64,6 +64,11 @@ def load_settings(
     if not parser.read(config_path):
         raise FileNotFoundError(f"Configuration file not found: {config_path}")
 
+    username = env.get("MQTT_USERNAME") or None
+    password = env.get("MQTT_PASSWORD") or None
+    if (username is None) != (password is None):
+        raise ValueError("Set both MQTT_USERNAME and MQTT_PASSWORD, or neither")
+
     topics = parser["topics"]
     return Settings(
         mqtt_host=env.get("MQTT_BROKER", parser.get("mqtt_broker", "broker_name")),
@@ -79,8 +84,8 @@ def load_settings(
             planner_plan=topics["planner_plan"],
             reset=topics["reset"],
         ),
-        mqtt_username=env.get("MQTT_USERNAME"),
-        mqtt_password=env.get("MQTT_PASSWORD"),
+        mqtt_username=username,
+        mqtt_password=password,
     )
 
 

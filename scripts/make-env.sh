@@ -10,17 +10,18 @@ required=$(grep -oE '^MQTT_[A-Z]+_PASSWORD' .env.example)
 if [ -e .env ]; then
     missing=""
     for name in $required; do
-        grep -qE "^$name=.+" .env || missing="$missing $name"
+        grep -qE "^$name=[A-Za-z0-9_-]+$" .env || missing="$missing $name"
     done
     if [ -n "$missing" ]; then
         {
-            echo ".env already exists and is not changed, but it lacks a value for:"
+            echo ".env already exists and is not changed, but these are missing or not valid:"
             printf '  %s\n' $missing
-            echo "Add them by hand (for example with: openssl rand -hex 24)."
+            echo "Set them by hand, with only letters, digits, _ and -"
+            echo "(for example with: openssl rand -hex 24)."
         } >&2
         exit 1
     fi
-    echo ".env already exists and has every password; nothing changed."
+    echo ".env already exists and has valid passwords; nothing changed."
     exit 0
 fi
 

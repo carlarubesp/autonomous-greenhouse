@@ -37,7 +37,8 @@ Chosen option: **1**.
   `.env` with random ones and never changes an existing file.
 - **In the broker:** `scripts/start-broker.sh` hashes the passwords into a
   file in memory each time it starts, so changing one only needs `.env` and
-  `docker compose up -d`.
+  `docker compose up -d`. Only letters, digits, `_` and `-` are valid:
+  Mosquitto would cut a password at a `:` without a warning.
 - **Websockets:** the listener on port 8001 is removed, because nothing uses
   it. The frontend will add it back with its own read-only user (ADR-0007).
 
@@ -48,8 +49,10 @@ Chosen option: **1**.
 - Bad: Mosquitto does not report what the ACL denies. The client gets a
   normal answer and nothing is logged, so a missing permission looks like a
   silent service. `tests/test_broker_security.py` compares the ACL with the
-  topics each service really uses.
-- Bad: a new topic needs a line in `mosquitto.acl` as well.
+  topics each service really uses, and CI starts the broker and checks that
+  it applies the ACL (`scripts/check-broker.sh`).
+- Bad: a new topic needs a line in `mosquitto.acl` as well, and
+  `docker compose restart mosquitto`: the broker reads it when it starts.
 - Bad: every Compose command needs `.env`, even `build`.
 - Not covered: traffic is not encrypted, so passwords can be read by someone
   listening on the network, and the Knowledge API (port 5000) still has no
