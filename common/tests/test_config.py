@@ -95,3 +95,21 @@ def test_broker_credentials_come_from_the_environment(config_file: Path) -> None
 
     assert (settings.mqtt_username, settings.mqtt_password) == ("monitor", "secret")
     assert "secret" not in repr(settings)
+
+
+@pytest.mark.parametrize(
+    "env",
+    [
+        {"MQTT_USERNAME": "monitor"},
+        {"MQTT_PASSWORD": "secret"},
+        {"MQTT_USERNAME": "monitor", "MQTT_PASSWORD": ""},
+        {"MQTT_USERNAME": "", "MQTT_PASSWORD": "secret"},
+    ],
+)
+def test_half_set_broker_credentials_are_refused(
+    config_file: Path, env: dict[str, str]
+) -> None:
+    with pytest.raises(ValueError, match="MQTT_USERNAME and MQTT_PASSWORD") as error:
+        load_settings(config_file, env=env)
+
+    assert "secret" not in str(error.value)
